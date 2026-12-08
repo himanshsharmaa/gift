@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Little Film About Us · For Ananya</title>
+    <meta
+      name="description"
+      content="A Garden of Little Memories: a birthday documentary and personal archive of moments for Ananya, made with love by Himansh."
+    />
+    <meta name="theme-color" content="#FFFDF9" />
+    <meta property="og:title" content="A Little Film About Us · For Ananya" />
+    <meta
+      property="og:description"
+      content="A Garden of Little Memories: a birthday documentary of photographs, flowers, and moments together."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/Zodiak-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Switzer-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      (function (root) {
+        var saved = null;
+        var osReduce = false;
+        try {
+          saved = localStorage.getItem('garden-motion');
+        } catch (e) {}
+        try {
+          osReduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        } catch (e) {}
+        var full = !osReduce && saved !== 'reduce';
+        root.setAttribute('data-motion', full ? 'full' : 'reduce');
+        if (full) root.classList.add('motion-ok');
+      })(document.documentElement);
+    </script>
+    <style>
+      :root[data-motion="full"]:not([data-intro-owned]) [data-intro] {
+        clip-path: inset(0 0 100% 0);
+        animation: intro-deadline-clip 1ms var(--intro-deadline, 1.8s) forwards;
+      }
+      :root[data-motion="full"]:not([data-intro-owned]) [data-intro-item] {
+        translate: 0 var(--intro-shift, 0.85rem);
+        animation: intro-deadline-shift 1ms var(--intro-deadline, 1.8s) forwards;
+      }
+      :root[data-motion="full"]:not([data-intro-owned]) [data-intro-media] {
+        scale: var(--intro-scale, 1.05);
+        animation: intro-deadline-scale 1ms var(--intro-deadline, 1.8s) forwards;
+      }
+      @keyframes intro-deadline-clip {
+        to { clip-path: none; }
+      }
+      @keyframes intro-deadline-shift {
+        to { translate: none; }
+      }
+      @keyframes intro-deadline-scale {
+        to { scale: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><!--app-html--></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+node_modules
+dist
+dist-ssr
+evidence
+.DS_Store
+*.local
