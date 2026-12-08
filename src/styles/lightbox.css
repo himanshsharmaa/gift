@@ -1,0 +1,81 @@
+/* ==========================================================================
+   Accessible Photo Lightbox Dialog
+   ========================================================================== */
+
+.memory-lightbox {
+  margin: auto;
+  padding: 0;
+  width: min(92vw, 68rem);
+  max-height: 92svh;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--bg-ivory);
+  color: var(--fg);
+  box-shadow: 0 28px 80px -24px rgba(51, 37, 38, 0.35);
+}
+
+.memory-lightbox::backdrop {
+  background: color-mix(in srgb, #332526 52%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.memory-lightbox__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  padding: var(--space-m);
+}
+
+.memory-lightbox__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.75rem;
+}
+
+.memory-lightbox__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--space-m);
+  align-items: center;
+}
+
+.memory-lightbox__media {
+  max-height: 68svh;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--surface-placeholder);
+}
+
+.memory-lightbox__details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.memory-lightbox__note {
+  padding: 0.85rem 1rem;
+  background: var(--bg-paper);
+  border-left: 2px solid var(--accent-rose-ink);
+}
+
+.memory-lightbox__nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 52em) {
+  .memory-lightbox__body {
+    grid-template-columns: 1fr;
+  }
+
+  .memory-lightbox__media {
+    max-height: 46svh;
+  }
+}
