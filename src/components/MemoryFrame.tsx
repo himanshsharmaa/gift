@@ -33,7 +33,10 @@ export function MemoryFrame({
           data-reveal="image"
         >
           {memory.frameStyle === 'film' && (
-            <span className="memory-frame__sprockets" aria-hidden="true" />
+            <>
+              <span className="memory-frame__sprockets" aria-hidden="true" />
+              <span className="memory-frame__sprockets memory-frame__sprockets--bottom" aria-hidden="true" />
+            </>
           )}
 
           {!placeholder ? (

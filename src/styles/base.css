@@ -418,6 +418,12 @@ textarea {
   align-items: center;
   justify-content: space-between;
   padding-inline: var(--margin);
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 92%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 64%, transparent) 68%,
+    transparent 100%
+  );
   pointer-events: none;
 }
 
@@ -462,29 +468,28 @@ textarea {
 
 .chapter-rail {
   position: fixed;
-  right: var(--margin);
+  right: 1rem;
   top: 50%;
   transform: translateY(-50%);
   z-index: 25;
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
   gap: 0.35rem;
-  padding: 0.5rem 0.4rem;
+  padding: 0.5rem 0.35rem;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--bg-ivory) 82%, transparent);
+  background: color-mix(in srgb, var(--bg-ivory) 88%, transparent);
   border: 1px solid var(--line);
   backdrop-filter: blur(8px);
 }
 
 .chapter-rail__link {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.45rem;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0.25rem 0.55rem;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
   border-radius: 999px;
   text-decoration: none;
   color: var(--fg-muted);
@@ -500,18 +505,28 @@ textarea {
 
 .chapter-rail__label {
   display: none;
+  position: absolute;
+  right: calc(100% + 0.65rem);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  background: var(--bg-ivory);
+  border: 1px solid var(--line);
+  color: var(--fg-deep);
   font-weight: 500;
+  box-shadow: 0 6px 18px -8px rgba(73, 58, 59, 0.2);
 }
 
-.chapter-rail:hover .chapter-rail__label,
-.chapter-rail__link:focus-visible .chapter-rail__label,
-.chapter-rail__link.is-active .chapter-rail__label {
-  display: inline;
+.chapter-rail__link:hover .chapter-rail__label,
+.chapter-rail__link:focus-visible .chapter-rail__label {
+  display: inline-block;
 }
 
 .chapter-rail__petals {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   border: 1.5px solid currentColor;
   background: transparent;
@@ -523,26 +538,15 @@ textarea {
   background: var(--accent-rose-ink);
 }
 
-@media (max-width: 63.99em) {
+@media (min-width: 68em) {
+  .doc-grid,
+  .cover-fold {
+    padding-inline-end: max(var(--margin), 4.75rem);
+  }
+}
+
+@media (max-width: 67.99em) {
   .chapter-rail {
-    top: auto;
-    bottom: 0.85rem;
-    right: 50%;
-    transform: translateX(50%);
-    flex-direction: row;
-    padding: 0.25rem 0.45rem;
-    gap: 0.15rem;
-  }
-
-  .chapter-rail__link {
-    min-width: 32px;
-    min-height: 40px;
-    padding: 0.2rem 0.35rem;
-  }
-
-  .chapter-rail__label,
-  .chapter-rail:hover .chapter-rail__label,
-  .chapter-rail__link.is-active .chapter-rail__label {
     display: none;
   }
 }

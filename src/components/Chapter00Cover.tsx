@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import { storyConfig } from '../data/storyConfig';
 import { emitGardenBurst } from '../lib/motion';
 import { BotanicalFlower } from './BotanicalFlower';
@@ -9,6 +9,22 @@ interface Chapter00CoverProps {
 
 export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
   const [emblemBloomed, setEmblemBloomed] = useState(false);
+  const [reelReady, setReelReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const finish = () => {
+      if (active) setReelReady(true);
+    };
+    const timer = window.setTimeout(finish, 900);
+    document.fonts?.ready.then(() => {
+      window.setTimeout(finish, 260);
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
 
   const handleBegin = (e: MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -32,7 +48,9 @@ export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
     >
       <div className="cover-fold__meta-top" data-intro-item>
         <span>{storyConfig.cover.reelLabel}</span>
-        <span>{storyConfig.cover.dateLabel}</span>
+        <span aria-live="polite">
+          {reelReady ? `Ready when you are · ${storyConfig.cover.dateLabel}` : 'Gathering our little memories...'}
+        </span>
       </div>
 
       <div className="cover-fold__stage">
