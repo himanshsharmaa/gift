@@ -35,7 +35,8 @@
     </script>
     <style>
       :root[data-motion="full"]:not([data-intro-owned]) [data-intro] {
-        clip-path: inset(0 0 100% 0);
+        clip-path: inset(0 0 18% 0);
+        translate: 0 0.65rem;
         animation: intro-deadline-clip 1ms var(--intro-deadline, 1.8s) forwards;
       }
       :root[data-motion="full"]:not([data-intro-owned]) [data-intro-item] {
@@ -47,7 +48,7 @@
         animation: intro-deadline-scale 1ms var(--intro-deadline, 1.8s) forwards;
       }
       @keyframes intro-deadline-clip {
-        to { clip-path: none; }
+        to { clip-path: none; translate: none; }
       }
       @keyframes intro-deadline-shift {
         to { translate: none; }

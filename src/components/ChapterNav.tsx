@@ -47,6 +47,7 @@ export function ChapterNav({
           <button
             type="button"
             className="doc-pill"
+            data-js-only
             aria-expanded={drawerOpen}
             aria-controls="chapter-index-drawer"
             onClick={() => setDrawerOpen((v) => !v)}
@@ -55,6 +56,10 @@ export function ChapterNav({
             <span>{activeItem ? `${activeItem.numeral} · ${activeItem.label}` : '00 · Cover'}</span>
             <span aria-hidden="true">{drawerOpen ? '▴' : '▾'}</span>
           </button>
+          <a href="#chapter-01" className="doc-pill" data-nojs-only>
+            <span className="doc-pill__dot" aria-hidden="true" />
+            <span>Jump to Chapter 01</span>
+          </a>
         </div>
 
         <div className="doc-topbar__group">
@@ -62,6 +67,7 @@ export function ChapterNav({
             <button
               type="button"
               className="doc-pill"
+              data-js-only
               aria-pressed={audioPlaying}
               onClick={onToggleAudio}
             >
@@ -71,6 +77,7 @@ export function ChapterNav({
           <button
             type="button"
             className="doc-pill"
+            data-js-only
             data-motion-toggle
             aria-pressed={motionState === 'reduce'}
             onClick={onToggleMotion}

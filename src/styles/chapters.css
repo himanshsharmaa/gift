@@ -250,35 +250,50 @@
   margin-bottom: var(--space-m);
 }
 
-/* ---- Chapter 04: Horizontal Film Strip (desktop full-motion only) ---- */
+/* ---- Chapter 04: Horizontal Film Strip (CSS sticky + scrubbed track, zero CLS) ---- */
+.ch04-strip-outer {
+  grid-column: 1 / -1;
+}
+
+.ch04-strip-outer.is-pinned {
+  min-height: 155svh;
+}
+
+.ch04-strip-outer.is-pinned .ch04-strip-section {
+  position: sticky;
+  top: 5.5rem;
+  overflow: clip;
+  margin-block: 0;
+}
+
 .ch04-strip-track {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-m);
 }
 
-[data-pin="horizontal"].is-pinned {
-  min-height: 84svh;
-  overflow: clip;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-}
-
-[data-pin="horizontal"].is-pinned .ch04-strip-track {
+.ch04-strip-outer.is-pinned .ch04-strip-track {
   display: flex;
   position: relative;
   width: max-content;
   gap: var(--space-l);
-  padding-inline: 2vw;
+  padding-inline: 1.5vw;
 }
 
-[data-pin="horizontal"].is-pinned [data-pin-panel] {
-  flex: 0 0 min(44vw, 34rem);
+.ch04-strip-outer.is-pinned [data-pin-panel] {
+  flex: 0 0 min(48vw, 38rem);
 }
 
 /* ---- Chapter 07: Letter Sheet (Visible in SSR/No-JS, Interactive Fold When Hydrated) ---- */
 .js-hydrated .ch07-letter-sheet.is-folded {
+  display: none;
+}
+
+:root:not(.js-hydrated) [data-js-only] {
+  display: none;
+}
+
+:root.js-hydrated [data-nojs-only] {
   display: none;
 }
 

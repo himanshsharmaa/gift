@@ -77,6 +77,7 @@ export function Chapter07Letter() {
               type="button"
               className="btn-story"
               data-magnetic
+              data-js-only
               aria-expanded={letterOpen}
               aria-controls="personal-letter-sheet"
               onClick={handleToggle}

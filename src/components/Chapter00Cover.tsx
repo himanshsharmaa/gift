@@ -26,7 +26,8 @@ export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
     };
   }, []);
 
-  const handleBegin = (e: MouseEvent<HTMLButtonElement>) => {
+  const handleBegin = (e: MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
     emitGardenBurst(
       (rect.left + rect.width / 2) / Math.max(1, window.innerWidth),
@@ -48,7 +49,7 @@ export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
     >
       <div className="cover-fold__meta-top" data-intro-item>
         <span>{storyConfig.cover.reelLabel}</span>
-        <span aria-live="polite">
+        <span aria-live="polite" style={{ minWidth: '28ch', textAlign: 'right' }}>
           {reelReady ? `Ready when you are · ${storyConfig.cover.dateLabel}` : 'Gathering our little memories...'}
         </span>
       </div>
@@ -72,8 +73,8 @@ export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
           </p>
 
           <div className="cover-fold__actions" data-intro-item>
-            <button
-              type="button"
+            <a
+              href="#chapter-01"
               className="btn-story"
               data-magnetic
               onClick={handleBegin}
@@ -82,7 +83,7 @@ export function Chapter00Cover({ onBeginStory }: Chapter00CoverProps) {
               <span className="btn-story__arrow" aria-hidden="true">
                 →
               </span>
-            </button>
+            </a>
           </div>
         </div>
 

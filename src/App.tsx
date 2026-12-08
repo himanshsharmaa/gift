@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { storyConfig } from './data/storyConfig';
 import { memories, type Memory } from './data/memories';
 import {
   getEffectiveMotion,
@@ -14,11 +15,25 @@ import { MemoryGardenCanvas } from './components/MemoryGardenCanvas';
 import { ChapterNav, type ChapterNavItem } from './components/ChapterNav';
 import { Chapter00Cover } from './components/Chapter00Cover';
 import { Chapter01OnceUpon } from './components/Chapter01OnceUpon';
+import { Chapter02LittleThings } from './components/Chapter02LittleThings';
+import { Chapter03OurWorld } from './components/Chapter03OurWorld';
+import { Chapter04DaysWeKeep } from './components/Chapter04DaysWeKeep';
+import { Chapter05Birthday } from './components/Chapter05Birthday';
+import { Chapter06LastBirthday } from './components/Chapter06LastBirthday';
+import { Chapter07Letter } from './components/Chapter07Letter';
+import { Chapter08Epilogue } from './components/Chapter08Epilogue';
 import { MemoryLightbox } from './components/MemoryLightbox';
 
 const NAV_ITEMS: ChapterNavItem[] = [
   { id: 'chapter-00', numeral: '00', label: 'Cover' },
   { id: 'chapter-01', numeral: '01', label: 'Once Upon a Time' },
+  { id: 'chapter-02', numeral: '02', label: 'The Little Things' },
+  { id: 'chapter-03', numeral: '03', label: 'Our Little World' },
+  { id: 'chapter-04', numeral: '04', label: 'Days We Keep' },
+  { id: 'chapter-05', numeral: '05', label: 'Birthday' },
+  { id: 'chapter-06', numeral: '06', label: 'Last College Bday' },
+  { id: 'chapter-07', numeral: '07', label: 'A Letter' },
+  { id: 'chapter-08', numeral: '08', label: 'Epilogue' },
 ];
 
 export function App() {
@@ -27,16 +42,34 @@ export function App() {
   );
   const [activeChapter, setActiveChapter] = useState('chapter-00');
   const [lightboxMemory, setLightboxMemory] = useState<Memory | null>(null);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const hasAudio = Boolean(storyConfig.audio.enabled && storyConfig.audio.src.trim());
 
   useEffect(() => {
+    document.documentElement.classList.add('js-hydrated');
     const sync = () => setMotionState(getEffectiveMotion());
     window.addEventListener('garden:motionchange', sync);
-    return () => window.removeEventListener('garden:motionchange', sync);
+    return () => {
+      window.removeEventListener('garden:motionchange', sync);
+    };
   }, []);
 
   useEffect(() => {
-    // Active chapter indicator works cleanly in both full and reduced motion
+    if (!hasAudio) return;
+    const onHidden = () => {
+      if (document.hidden && audioRef.current && !audioRef.current.paused) {
+        audioRef.current.pause();
+        setAudioPlaying(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onHidden);
+    return () => document.removeEventListener('visibilitychange', onHidden);
+  }, [hasAudio]);
+
+  useEffect(() => {
     const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'));
     const observer = new IntersectionObserver(
       (entries) => {
@@ -47,7 +80,7 @@ export function App() {
           }
         }
       },
-      { rootMargin: '-40% 0px -45% 0px' }
+      { rootMargin: '-38% 0px -45% 0px' }
     );
     sections.forEach((sec) => observer.observe(sec));
 
@@ -77,32 +110,28 @@ export function App() {
         root.setAttribute('data-intro-owned', '');
 
         if (heading) {
-          SplitText.create(heading, {
-            type: 'lines',
-            mask: 'lines',
-            linesClass: 'rv-line',
-            aria: 'auto',
-            autoSplit: true,
-            onSplit: (self) =>
-              introTweens.push(
-                gsap.from(self.lines, {
-                  yPercent: 115,
-                  duration: 0.9,
-                  ease: 'gardenReveal',
-                  stagger: 0.08,
-                  onComplete: () => self.revert(),
-                })
-              ),
-          });
+          introTweens.push(
+            gsap.fromTo(
+              heading,
+              { y: 12, clipPath: 'inset(0% 0% 18% 0%)' },
+              {
+                y: 0,
+                clipPath: 'inset(0% 0% 0% 0%)',
+                duration: 0.65,
+                ease: 'gardenReveal',
+                clearProps: 'transform,clipPath',
+              }
+            )
+          );
         }
         if (items.length) {
           introTweens.push(
             gsap.from(items, {
               y: (i) => shifts[i],
-              duration: 0.65,
+              duration: 0.55,
               ease: 'gardenEnter',
-              delay: 0.25,
-              stagger: 0.06,
+              delay: 0.15,
+              stagger: 0.05,
               clearProps: 'transform,translate,rotate,scale',
             })
           );
@@ -111,7 +140,7 @@ export function App() {
           introTweens.push(
             gsap.from(media, {
               scale: (i) => scales[i],
-              duration: 1.05,
+              duration: 0.85,
               ease: 'gardenReveal',
               clearProps: 'transform,translate,rotate,scale',
             })
@@ -121,7 +150,58 @@ export function App() {
         root.setAttribute('data-intro-owned', '');
       }
 
-      // Ground color hand-off across chapters
+      // 1. Desktop-only sticky horizontal film strip (zero layout shift!)
+      const pinCleanups: Array<() => void> = [];
+      const isDesktopPin = window.matchMedia('(min-width: 64em)').matches;
+      if (isDesktopPin) {
+        gsap.utils.toArray<HTMLElement>('[data-pin="horizontal"]').forEach((outer) => {
+          const stage = outer.querySelector<HTMLElement>('.ch04-strip-section');
+          const track = outer.querySelector<HTMLElement>('[data-pin-track]');
+          if (!stage || !track) return;
+          outer.classList.add('is-pinned');
+          const distance = () => Math.max(0, track.scrollWidth - stage.clientWidth + 24);
+          if (distance() > 24) {
+            const tween = gsap.to(track, {
+              x: () => -distance(),
+              ease: 'none',
+              scrollTrigger: {
+                trigger: outer,
+                start: 'top 10%',
+                end: 'bottom 90%',
+                scrub: true,
+                invalidateOnRefresh: true,
+                refreshPriority: 1,
+              },
+            });
+
+            const onFocus = (e: FocusEvent) => {
+              const panel = (e.target as HTMLElement | null)?.closest<HTMLElement>('[data-pin-panel]');
+              const st = tween.scrollTrigger;
+              if (!panel || !st) return;
+              const d = distance();
+              const x = gsap.utils.clamp(
+                0,
+                d,
+                panel.offsetLeft - (stage.clientWidth - panel.offsetWidth) / 2
+              );
+              scrollToTarget(st.start + (d ? (x / d) * (st.end - st.start) : 0), {
+                immediate: true,
+              });
+            };
+            track.addEventListener('focusin', onFocus);
+
+            pinCleanups.push(() => {
+              track.removeEventListener('focusin', onFocus);
+              outer.classList.remove('is-pinned');
+              gsap.set(track, { clearProps: 'transform,translate,rotate,scale' });
+            });
+          } else {
+            outer.classList.remove('is-pinned');
+          }
+        });
+      }
+
+      // 2. Scrubbed paper-ground color morph across chapters
       const groundSections = gsap.utils.toArray<HTMLElement>('[data-ground]');
       const handoffs: ScrollTrigger[] = [];
       const paintGround = () => {
@@ -152,7 +232,7 @@ export function App() {
       root.classList.add('ground-live');
       paintGround();
 
-      // Subtle magnetic label drift inside stationary CTA boxes on pointer-fine desktop
+      // 3. Subtle magnetic label drift inside stationary CTA boxes on pointer-fine desktop
       const magnetCleanup: Array<() => void> = [];
       if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
         gsap.utils.toArray<HTMLElement>('[data-magnetic]').forEach((btn) => {
@@ -161,7 +241,9 @@ export function App() {
           const xTo = gsap.quickTo(label, 'x', { duration: 0.4, ease: 'power3.out' });
           const yTo = gsap.quickTo(label, 'y', { duration: 0.4, ease: 'power3.out' });
           let rect: DOMRect | null = null;
-          const onEnter = () => { rect = btn.getBoundingClientRect(); };
+          const onEnter = () => {
+            rect = btn.getBoundingClientRect();
+          };
           const onMove = (e: PointerEvent) => {
             const r = rect ?? btn.getBoundingClientRect();
             const dx = gsap.utils.clamp(-1, 1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2));
@@ -186,8 +268,9 @@ export function App() {
         });
       }
 
-      // Lazy-armed below-the-fold reveals (visible by default!)
+      // 4. Lazy-armed below-the-fold reveals (never starts hidden at opacity 0)
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
+        if (el.closest('[data-pin], [data-intro]')) return;
         if (el.getBoundingClientRect().top < window.innerHeight) return;
         const kind = el.dataset.reveal || 'settle';
         ScrollTrigger.create({
@@ -243,13 +326,13 @@ export function App() {
         });
       });
 
-      // Scroll-scrubbed flower blooms at chapter headers
+      // 5. Scroll-scrubbed flower blooms & campus SVG path drawing (naturally reversible!)
       gsap.utils.toArray<HTMLElement>('[data-bloom-scroll]').forEach((slot) => {
         const petals = slot.querySelectorAll('[data-petal]');
         if (!petals.length) return;
         gsap.fromTo(
           petals,
-          { scale: 0.55, rotation: -14, transformOrigin: '50% 85%' },
+          { scale: 0.52, rotation: -14, transformOrigin: '50% 85%' },
           {
             scale: 1,
             rotation: 0,
@@ -265,9 +348,30 @@ export function App() {
         );
       });
 
+      gsap.utils.toArray<SVGPathElement>('[data-path-draw]').forEach((path) => {
+        const length = path.getTotalLength();
+        gsap.fromTo(
+          path,
+          { strokeDasharray: length, strokeDashoffset: length },
+          {
+            strokeDashoffset: 0,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: path,
+              start: 'top 88%',
+              end: 'top 35%',
+              scrub: true,
+            },
+          }
+        );
+      });
+
+      ScrollTrigger.sort();
+
       return () => {
         introTweens.forEach((t) => t.kill());
         magnetCleanup.forEach((fn) => fn());
+        pinCleanups.forEach((fn) => fn());
         root.classList.remove('ground-live');
         root.style.removeProperty('--bg');
       };
@@ -291,10 +395,25 @@ export function App() {
     });
   };
 
+  const toggleAudio = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.paused) {
+      el.play().then(() => setAudioPlaying(true)).catch(() => setAudioPlaying(false));
+    } else {
+      el.pause();
+      setAudioPlaying(false);
+    }
+  };
+
   return (
     <div className="doc-root">
       <div className="paper-substrate" aria-hidden="true" />
       <MemoryGardenCanvas />
+
+      {hasAudio && (
+        <audio ref={audioRef} src={storyConfig.audio.src} preload="none" loop />
+      )}
 
       <a
         href="#main"
@@ -317,11 +436,24 @@ export function App() {
           setMotionPreference(motionState === 'reduce' ? 'full' : 'reduce')
         }
         onNavigate={(id) => scrollToTarget(`#${id}`)}
+        audioEnabled={hasAudio}
+        audioPlaying={audioPlaying}
+        onToggleAudio={toggleAudio}
       />
 
       <main id="main" className="doc-shell">
         <Chapter00Cover onBeginStory={() => scrollToTarget('#chapter-01')} />
         <Chapter01OnceUpon onSelectMemory={openMemory} />
+        <Chapter02LittleThings onSelectMemory={openMemory} />
+        <Chapter03OurWorld onSelectMemory={openMemory} />
+        <Chapter04DaysWeKeep onSelectMemory={openMemory} />
+        <Chapter05Birthday onSelectMemory={openMemory} />
+        <Chapter06LastBirthday onSelectMemory={openMemory} />
+        <Chapter07Letter />
+        <Chapter08Epilogue
+          onSelectMemory={openMemory}
+          onReplay={() => scrollToTarget('#chapter-00')}
+        />
       </main>
 
       <MemoryLightbox

@@ -2,7 +2,7 @@ import { BotanicalFlower } from './BotanicalFlower';
 
 export function NotFoundPage() {
   return (
-    <main id="main" className="cover-fold" style={{ alignContent: 'center' }}>
+    <main id="main" data-page="404" className="cover-fold" style={{ alignContent: 'center' }}>
       <div className="paper-substrate" aria-hidden="true" />
       <div className="cover-fold__stage">
         <div className="cover-fold__copy">

@@ -74,19 +74,21 @@ export function Chapter04DaysWeKeep({ onSelectMemory }: Chapter04DaysWeKeepProps
         </div>
       )}
 
-      <div className="ch04-strip-section" data-pin="horizontal" data-reveal="settle">
-        <div className="ch04-strip-header">
-          <h3 className="display-title" style={{ fontSize: 'var(--step-h3)' }}>
-            Contact Sheet · Reel 04
-          </h3>
-          <span className="hand-note">Three prints side by side</span>
-        </div>
-        <div className="ch04-strip-track" data-pin-track>
-          {[strip1, strip2, strip3].filter(Boolean).map((m) => (
-            <div key={m.id} data-pin-panel>
-              <MemoryFrame memory={m} onSelect={onSelectMemory} />
-            </div>
-          ))}
+      <div className="ch04-strip-outer" data-pin="horizontal">
+        <div className="ch04-strip-section">
+          <div className="ch04-strip-header">
+            <h3 className="display-title" style={{ fontSize: 'var(--step-h3)' }}>
+              Contact Sheet · Reel 04
+            </h3>
+            <span className="hand-note">Three prints side by side</span>
+          </div>
+          <div className="ch04-strip-track" data-pin-track>
+            {[strip1, strip2, strip3].filter(Boolean).map((m) => (
+              <div key={m.id} data-pin-panel>
+                <MemoryFrame memory={m} onSelect={onSelectMemory} />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
