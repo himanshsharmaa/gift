@@ -41,7 +41,7 @@ const errors = [];
 const failedRequests = [];
 
 try {
-  // Desktop 1440x900 with video recording
+  // Desktop 1440x900 recording the continuous Opening -> Eyelid -> Tunnel -> Memory emergence sequence
   const ctx = await browser.newContext({
     viewport: { width: 1440, height: 900 },
     recordVideo: { dir: path.join(OUT_DIR, 'video'), size: { width: 1440, height: 900 } },
@@ -54,26 +54,30 @@ try {
   page.on('requestfailed', (req) => failedRequests.push(`${req.url()} (${req.failure()?.errorText})`));
 
   await page.goto(baseUrl, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(1600);
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_00_cover.png') });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_00_opening_idle.png') });
 
-  // Click flower emblem to test interactive petal burst & bloom
-  await page.click('.botanical-flower-btn');
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_01_bloom_burst.png') });
+  // Click BEGIN OUR FILM and record continuously through Act I -> Silhouette/Leaf -> Eyelids -> Tunnel -> Memory 01
+  await page.click('.opening-title-card button.btn-cinema-start');
+  await page.waitForTimeout(6200);
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_01_leaf_and_silhouette.png') });
 
-  // Click "Begin our little story" to scroll cleanly into Chapter 01
-  await page.click('button.btn-story');
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_02_ch01_revealed.png') });
+  await page.waitForTimeout(4400);
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_02_eyelids_closing.png') });
+
+  await page.waitForTimeout(5400);
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_03_fade1_tunnel.png') });
+
+  await page.waitForTimeout(3800);
+  await page.screenshot({ path: path.join(OUT_DIR, 'desktop_04_memory_from_tunnel.png') });
 
   const metrics = await page.evaluate(() => ({
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
     fontsLoaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family),
     motionAttr: document.documentElement.dataset.motion,
-    hasLenis: document.documentElement.classList.contains('lenis'),
-    h1Text: document.querySelector('h1')?.textContent,
-    bgVar: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+    currentAct: document.querySelector('[data-act]')?.getAttribute('data-act') ?? null,
+    currentSceneId: document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') ?? null,
+    h1Text: document.querySelector('h1')?.textContent?.trim(),
   }));
 
   await ctx.close();
@@ -89,14 +93,16 @@ try {
     if (msg.type() === 'error') errors.push(msg.text());
   });
   await mPage.goto(baseUrl, { waitUntil: 'networkidle' });
-  await mPage.waitForTimeout(1500);
-  await mPage.screenshot({ path: path.join(OUT_DIR, 'mobile_00_cover.png') });
+  await mPage.waitForTimeout(900);
+  await mPage.screenshot({ path: path.join(OUT_DIR, 'mobile_00_opening.png') });
 
-  await mPage.tap('.botanical-flower-btn');
-  await mPage.waitForTimeout(250);
-  await mPage.tap('button.btn-story');
-  await mPage.waitForTimeout(1500);
-  await mPage.screenshot({ path: path.join(OUT_DIR, 'mobile_01_ch01.png') });
+  await mPage.tap('.opening-title-card button.btn-cinema-start');
+  await mPage.waitForTimeout(6000);
+  await mPage.screenshot({ path: path.join(OUT_DIR, 'mobile_01_leaf_and_silhouette.png') });
+
+  await mPage.tap('button:has-text("Skip intro")');
+  await mPage.waitForTimeout(2600);
+  await mPage.screenshot({ path: path.join(OUT_DIR, 'mobile_02_tunnel.png') });
 
   const mobileMetrics = await mPage.evaluate(() => ({
     overflowX: document.documentElement.scrollWidth > window.innerWidth,

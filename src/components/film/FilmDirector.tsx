@@ -72,12 +72,18 @@ export function FilmDirector({
           : scene.duration * paceMultiplier)
       : 0;
 
-  // Keep Canvas 2D atmosphere synchronized per Act
+  // Keep Canvas 2D atmosphere synchronized per Act & Tunnel emergence scene
   useEffect(() => {
     if (scene.act === 'act-1') {
       setGardenMode('after-rain');
     } else if (scene.act === 'act-3') {
       setGardenMode('sunset');
+    } else if (scene.id === 'mem-01-beginning') {
+      // Carry the pink-gold spiral vortex from fade-1 directly behind the first emerging photograph
+      setGardenMode('tunnel');
+    } else if (scene.act === 'fade-1') {
+      // Fade 1 enters in blackout darkness before BlackoutCurtain awakens 'tunnel'
+      setGardenMode('darkroom');
     } else {
       setGardenMode('darkroom');
     }
@@ -85,7 +91,7 @@ export function FilmDirector({
     return () => {
       setGardenMode('ambient');
     };
-  }, [scene.act]);
+  }, [scene.act, scene.id]);
 
   // Single centralized FilmClock instance (no per-frame React state)
   useEffect(() => {

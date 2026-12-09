@@ -214,23 +214,43 @@ export function MemoryGardenCanvas() {
 
       // Soft warm pink-gold cosmic dream backdrop
       const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
-      grad.addColorStop(0, 'rgba(255, 245, 224, 0.94)');
-      grad.addColorStop(0.18, 'rgba(247, 206, 220, 0.85)');
-      grad.addColorStop(0.52, 'rgba(176, 102, 127, 0.72)');
-      grad.addColorStop(1, 'rgba(73, 44, 54, 0.88)');
+      grad.addColorStop(0, 'rgba(255, 248, 232, 0.96)');
+      grad.addColorStop(0.16, 'rgba(249, 206, 222, 0.88)');
+      grad.addColorStop(0.46, 'rgba(176, 98, 126, 0.78)');
+      grad.addColorStop(1, 'rgba(54, 29, 40, 0.94)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, width, height);
 
+      // Luminous spiral galaxy arcs swirling softly outward from portal center
+      ctx.save();
+      for (let arm = 0; arm < 5; arm++) {
+        const baseAngle = tunnelTime * 0.24 + (arm * Math.PI * 2) / 5;
+        ctx.beginPath();
+        for (let step = 0; step <= 26; step++) {
+          const t = step / 26;
+          const sr = t * maxR * 0.9;
+          const sa = baseAngle + t * 2.15;
+          const px = cx + Math.cos(sa) * sr;
+          const py = cy + Math.sin(sa) * sr * 0.84;
+          if (step === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = arm % 2 === 0 ? 'rgba(247, 233, 181, 0.28)' : 'rgba(247, 221, 229, 0.24)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+      ctx.restore();
+
       // Subtle concentric spiral glow rings
-      for (let ring = 0; ring < 4; ring++) {
-        const prog = ((tunnelTime * 0.22 + ring * 0.25) % 1);
+      for (let ring = 0; ring < 5; ring++) {
+        const prog = ((tunnelTime * 0.24 + ring * 0.2) % 1);
         const r = prog * maxR * 0.95;
         ctx.save();
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
         ctx.strokeStyle = ring % 2 === 0 ? '#F7E9B5' : '#F7DDE5';
-        ctx.globalAlpha = (1 - prog) * 0.24;
-        ctx.lineWidth = 1.5 + prog * 2;
+        ctx.globalAlpha = (1 - prog) * 0.3;
+        ctx.lineWidth = 1.6 + prog * 2.2;
         ctx.stroke();
         ctx.restore();
       }
@@ -258,6 +278,28 @@ export function MemoryGardenCanvas() {
         } else {
           drawPetal(drawP, Math.max(0, edgeFade));
         }
+      }
+
+      // Render active interactive/emergence bursts over the tunnel vortex
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        if (!p.isBurst) continue;
+        if (dt > 0) {
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vy += 20 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+        }
+        const progress = p.life / p.maxLife;
+        const alphaScale = progress < 0.15 ? progress / 0.15 : 1 - (progress - 0.15) / 0.85;
+        if (p.kind === 'sparkle') drawSparkle(p, alphaScale);
+        else if (p.kind === 'heart') drawHeart(p, alphaScale);
+        else drawPetal(p, alphaScale);
       }
     };
 

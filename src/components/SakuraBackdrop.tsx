@@ -55,7 +55,6 @@ function BlossomGroup({
 
   return (
     <g transform={`translate(${x} ${y}) scale(${s}) rotate(${r})`}>
-      {/* Soft organic canopy halo without crisp circular edges */}
       <ellipse cx="-16" cy="-6" rx="34" ry="24" fill={cloudLight} opacity="0.52" />
       <ellipse cx="18" cy="-8" rx="30" ry="22" fill={cloudDeep} opacity="0.44" />
       <ellipse cx="2" cy="14" rx="32" ry="20" fill={cloudDeep} opacity="0.34" />
@@ -77,8 +76,9 @@ function BlossomGroup({
 
 /**
  * Multi-depth cherry blossom garden environment shared by Act I (after rain)
- * and Act III (golden sunset). Supports parallax refs on background, midground
- * mature tree, and foreground framing branches.
+ * and Act III (golden sunset). Preserves recognizable garden landmarks
+ * (mature cherry tree, wooden bench, lantern, reflecting rain-wet stone lane)
+ * across opening and finale for strong spatial continuity.
  */
 export function SakuraBackdrop({
   atmosphere = 'after-rain',
@@ -93,7 +93,7 @@ export function SakuraBackdrop({
       className={`sakura-backdrop sakura-backdrop--${atmosphere}`}
       aria-hidden="true"
     >
-      {/* LAYER 1 — Distant sky, sunlight wash, soft mist & reflecting wet path */}
+      {/* LAYER 1 — Distant sky, sunlight wash, mist, bench/lantern & wet path */}
       <div ref={bgRef} className="sakura-layer sakura-layer--bg">
         <svg
           className="sakura-backdrop__svg"
@@ -194,6 +194,28 @@ export function SakuraBackdrop({
             opacity={isSunset ? 0.36 : 0.28}
           />
 
+          {/* Consistent garden landmarks: left wooden bench + right lantern */}
+          <g opacity={isSunset ? 0.65 : 0.52} stroke="#7A5B4C" strokeWidth="2.5" fill="#B58E79">
+            <rect x="190" y="590" width="128" height="10" rx="4" />
+            <rect x="190" y="572" width="128" height="9" rx="4" />
+            <line x1="204" y1="600" x2="204" y2="632" />
+            <line x1="304" y1="600" x2="304" y2="632" />
+          </g>
+          <g opacity={isSunset ? 0.78 : 0.56}>
+            <rect x="1152" y="555" width="10" height="72" rx="3" fill="#856558" />
+            <rect x="1136" y="512" width="42" height="46" rx="6" fill="#F6E2C6" stroke="#856558" strokeWidth="2.2" />
+            <rect
+              x="1145"
+              y="522"
+              width="24"
+              height="26"
+              rx="3"
+              fill={isSunset ? '#FFE69D' : '#F7E9B5'}
+              opacity={isSunset ? 0.95 : 0.7}
+            />
+            <path d="M1129 512 L1185 512 L1177 501 L1137 501 Z" fill="#7A5B4C" />
+          </g>
+
           {/* Subtle rain streaks (Act I only) */}
           {!isSunset && (
             <g>
@@ -214,7 +236,6 @@ export function SakuraBackdrop({
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
         >
-          {/* Soft canopy cloud behind boughs */}
           <ellipse
             cx="725"
             cy="235"
@@ -225,9 +246,7 @@ export function SakuraBackdrop({
             filter={`url(#mist-${atmosphere})`}
           />
 
-          {/* Mature Sculpted Tapered Sakura Tree Silhouette rooted cleanly on garden knoll */}
           <g className="sakura-tree-sway">
-            {/* Soft root-base grass mound concealing root transition gracefully */}
             <ellipse
               cx="705"
               cy="642"
@@ -245,14 +264,12 @@ export function SakuraBackdrop({
               opacity="0.72"
             />
 
-            {/* Tapered tree trunk */}
             <path
               d="M 652 645 C 676 626 686 585 692 525 C 698 468 708 408 712 365 C 715 335 724 345 734 375 C 742 425 734 505 738 575 C 742 612 754 630 774 645 Z"
               fill={isSunset ? '#54383B' : '#5E4246'}
               opacity="0.82"
             />
 
-            {/*Sweeping upper primary & secondary branches */}
             <path
               d="M 716 392 C 690 322 628 265 512 248 M 724 388 C 756 312 825 256 932 244 M 720 355 C 712 280 732 215 780 175 M 685 315 C 642 268 585 250 515 268"
               fill="none"
@@ -285,7 +302,6 @@ export function SakuraBackdrop({
           viewBox="0 0 1440 900"
           preserveAspectRatio="xMidYMid slice"
         >
-          {/* Left framing foreground bough */}
           <g className="sakura-branch-sway">
             <path
               d="M -45 145 C 125 170 255 155 375 118 M 160 155 C 230 112 290 78 355 58"
@@ -300,7 +316,6 @@ export function SakuraBackdrop({
             ))}
           </g>
 
-          {/* Right framing foreground bough */}
           <g className="sakura-branch-sway sakura-branch-sway--right">
             <path
               d="M 1495 115 C 1320 155 1190 145 1065 108 M 1270 140 C 1200 100 1130 70 1060 55"
@@ -315,7 +330,6 @@ export function SakuraBackdrop({
             ))}
           </g>
 
-          {/* Glistening rain droplets on blossoms (Act I only) */}
           {!isSunset &&
             RAIN_DROPLETS.map((d, idx) => (
               <circle
@@ -332,7 +346,6 @@ export function SakuraBackdrop({
         </svg>
       </div>
 
-      {/* Subtle cinema atmosphere vignette & mist ground reflection */}
       <div className={`sakura-atmosphere-wash sakura-atmosphere-wash--${atmosphere}`} />
     </div>
   );

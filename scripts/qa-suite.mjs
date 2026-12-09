@@ -138,23 +138,34 @@ try {
     await page.waitForTimeout(200);
     await page.keyboard.press('Escape');
 
-    // Start Act I opening sequence and capture post-title tree push + single falling leaf
+    // Start Act I opening sequence and let it run continuously through leaf, silhouette, eyelid closure, fade 1, tunnel & mem-01
     await page.click('.opening-title-card button.btn-cinema-start');
-    await page.waitForTimeout(4900);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_playing.png') });
+    await page.waitForTimeout(6600);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_leaf_notice.png') });
 
-    // Skip into First Fade to Black ("Our Memories")
-    await page.click('button:has-text("Skip intro")');
-    await page.waitForTimeout(1600);
+    // Catch curved organic eyelid closure mid-sweep (~9.8s into 13.5s opening)
+    await page.waitForTimeout(3200);
+    const eyelidObserved = await page.locator('.eyelid-curtain[data-eyelid-active="true"]').isVisible();
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_eyelids.png') });
+
+    // Wait for automatic transition into Fade 1 ("Our Memories") -> Pink-Gold Memory Tunnel (~4.5s later)
+    await page.waitForTimeout(6200);
     const fade1Title = await page.locator('.blackout-heading').innerText();
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_fade1_blackout.png') });
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_fade1_blackout_tunnel.png') });
 
-    // Jump to Act II Spotlight Scene (mem-01) and verify manual wheel nav + pause
-    await page.click('button[aria-label="Next film scene"]');
-    await page.waitForTimeout(1200);
+    // Wait for automatic transition from Pink-Gold Tunnel into mem-01 Spotlight (~3.2s later)
+    await page.waitForTimeout(3600);
+    const autoAdvancedScene = await page.locator('[data-scene-id]').getAttribute('data-scene-id');
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_spotlight.png') });
 
-    // Test Lightbox inside Act II photo scene
+    // Test Pause & Resume on Act II clock
+    await page.click('.film-pill--accent'); // Pause
+    await page.waitForTimeout(150);
+    const pausedLabel = await page.locator('.film-pill--accent').innerText();
+    await page.click('.film-pill--accent'); // Resume
+    await page.waitForTimeout(150);
+
+    // Test Lightbox inside Act II photo scene (opening Lightbox also pauses playback)
     await page.click('.memory-stage-frame .memory-frame__trigger');
     await page.waitForTimeout(300);
     const lightboxTitle1 = await page.locator('#lightbox-title').innerText();
@@ -217,6 +228,9 @@ try {
       cls: +window.__vitals.cls.toFixed(4),
     }));
     report.interactions = {
+      eyelidObserved,
+      pausedLabel,
+      autoAdvancedScene,
       fade1Title,
       fade2Line,
       heartLabel,

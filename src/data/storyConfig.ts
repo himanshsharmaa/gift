@@ -317,8 +317,8 @@ export const storyConfig: StoryConfig = {
     endingAltLine: 'The chapter may change, but the memories stay.',
     closingCredit: 'Made with love, Himansh.',
     sceneDurationsSec: {
-      opening: 12,
-      fade1: 4.2,
+      opening: 13.5,
+      fade1: 5.2,
       shortQuote: 6,
       singlePhoto: 8,
       pairPhoto: 10,

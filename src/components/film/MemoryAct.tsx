@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { memories, type Memory } from '../../data/memories';
 import { storyConfig } from '../../data/storyConfig';
 import type { FilmScene } from '../../lib/filmScenes';
+import { playSceneTransition } from '../../lib/filmTransitions';
 import { emitGardenBurst, getEffectiveMotion, gsap } from '../../lib/motion';
 import { BotanicalFlower } from '../BotanicalFlower';
 import { MemoryFrame } from '../MemoryFrame';
@@ -37,6 +38,8 @@ export function MemoryAct({
       .filter((m): m is Memory => Boolean(m));
   }, [scene.memoryIds]);
 
+  const emergeFromTunnel = scene.id === 'mem-01-beginning';
+
   useEffect(() => {
     const node = stageRef.current;
     if (!node) return;
@@ -47,47 +50,19 @@ export function MemoryAct({
     }
 
     const dur = Math.max(4, scene.duration || 8);
-    const ctx = gsap.context(() => {
-      // 1. Entrance reveal ALWAYS completes smoothly even when autoplay is paused from manual stepping
-      const enterTl = gsap.timeline();
-      if (scene.transition === 'focus-pull') {
-        enterTl.fromTo(
-          node,
-          { opacity: 0.2, filter: 'blur(6px)', scale: 1.03 },
-          {
-            opacity: 1,
-            filter: 'blur(0px)',
-            scale: 1,
-            duration: 0.95,
-            ease: 'power2.out',
-            clearProps: 'filter',
-          },
-          0
-        );
-      } else if (scene.transition === 'film-strip-slide') {
-        enterTl.fromTo(
-          node,
-          { opacity: 0, x: 32 },
-          { opacity: 1, x: 0, duration: 0.9, ease: 'power3.out' },
-          0
-        );
-      } else if (scene.transition === 'polaroid-assembly') {
-        enterTl.fromTo(
-          node,
-          { opacity: 0, y: 20, scale: 0.97 },
-          { opacity: 1, y: 0, scale: 1, duration: 0.95, ease: 'power2.out' },
-          0
-        );
-      } else {
-        enterTl.fromTo(
-          node,
-          { opacity: 0, scale: 1.015 },
-          { opacity: 1, scale: 1, duration: 0.85, ease: 'power2.out' },
-          0
-        );
-      }
+    let transHandle: ReturnType<typeof playSceneTransition> | null = null;
 
-      // 2. Ongoing slow Ken Burns drift/pull-back obeys Play/Pause
+    const ctx = gsap.context(() => {
+      // 1. Entrance reveal delegated to filmTransitions.ts — completes even when manually paused
+      transHandle = playSceneTransition({
+        outgoing: null,
+        incoming: node,
+        kind: scene.transition,
+        inSeconds: emergeFromTunnel ? 1.15 : 0.92,
+        emergeFromTunnel,
+      });
+
+      // 2. Ongoing slow Ken Burns drift / gentle camera pull-back obeys Play/Pause
       const photoEls = gsap.utils.toArray<HTMLElement>('.memory-frame__aperture', node);
       if (photoEls.length) {
         const isPullBack = scene.composition === 'twilight-still';
@@ -100,7 +75,7 @@ export function MemoryAct({
             duration: dur,
             ease: 'sine.inOut',
           },
-          0.2
+          0.25
         );
         tlRef.current = driftTl;
         if (pausedRef.current) driftTl.pause();
@@ -108,10 +83,11 @@ export function MemoryAct({
     });
 
     return () => {
+      transHandle?.kill();
       ctx.revert();
       tlRef.current = null;
     };
-  }, [scene.id, scene.transition, scene.composition, scene.duration]);
+  }, [scene.id, scene.transition, scene.composition, scene.duration, emergeFromTunnel]);
 
   useEffect(() => {
     const tl = tlRef.current;
@@ -425,7 +401,7 @@ export function MemoryAct({
 
   return (
     <div
-      className={`film-act film-act--memories film-tone--${scene.composition ?? 'spotlight'}`}
+      className={`film-act film-act--memories film-tone--${scene.composition ?? 'spotlight'} ${emergeFromTunnel ? 'film-act--memories--tunnel' : ''}`.trim()}
       data-act="act-2"
       data-scene-id={scene.id}
     >
