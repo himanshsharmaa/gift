@@ -124,68 +124,38 @@ try {
     page.on('requestfailed', (r) => failed.push(`${r.url()} (${r.failure()?.errorText})`));
 
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(500);
     const bootVitals = await page.evaluate(() => ({
       lcp: window.__vitals.lcp,
       cls: +window.__vitals.cls.toFixed(4),
     }));
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_ch00_cover.png') });
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_idle.png') });
 
-    // Test primary cover CTA anchor click
-    await page.click('.cover-fold a.btn-story');
-    await page.waitForTimeout(800);
+    // Verify optional soundtrack toggle works silently without console errors
+    await page.click('button[aria-label="Soundtrack controls"]');
+    await page.waitForTimeout(200);
+    await page.click('.film-sound-row button');
+    await page.waitForTimeout(200);
+    await page.keyboard.press('Escape');
 
-    // Scroll step-by-step across all chapters using real wheel events
-    const chapterIds = [
-      'chapter-01',
-      'chapter-02',
-      'chapter-03',
-      'chapter-04',
-      'chapter-05',
-      'chapter-06',
-      'chapter-07',
-      'chapter-08',
-    ];
-    for (const id of chapterIds) {
-      await page.evaluate((targetId) => {
-        document.getElementById(targetId)?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      }, id);
-      await page.waitForTimeout(900);
-      await page.screenshot({ path: path.join(QA_DIR, `shots/1440_${id}.png`) });
-    }
+    // Start Act I opening sequence and capture post-title tree push + single falling leaf
+    await page.click('.opening-title-card button.btn-cinema-start');
+    await page.waitForTimeout(4900);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_playing.png') });
 
-    // Also capture Ch04 film strip mid-scrub
-    await page.evaluate(() => {
-      const strip = document.querySelector('.ch04-strip-outer');
-      if (strip) strip.scrollIntoView({ block: 'center', behavior: 'instant' });
-    });
-    await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_ch04_filmstrip.png') });
+    // Skip into First Fade to Black ("Our Memories")
+    await page.click('button:has-text("Skip intro")');
+    await page.waitForTimeout(1600);
+    const fade1Title = await page.locator('.blackout-heading').innerText();
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_fade1_blackout.png') });
 
-    // Interactive checks: Ch02 heart pop + little memory, Ch05 birthday wish, Ch07 open letter, Lightbox
-    await page.locator('#chapter-02').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
-    await page.click('.ch02-heart-btn');
-    const heartLabel = await page.locator('.ch02-heart-btn').innerText();
+    // Jump to Act II Spotlight Scene (mem-01) and verify manual wheel nav + pause
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_spotlight.png') });
 
-    await page.locator('#chapter-05').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
-    await page.click('#chapter-05 button.btn-story');
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_ch05_wish_revealed.png') });
-    const wishVisible = await page.locator('.ch05-wish-reveal').isVisible();
-
-    await page.locator('#chapter-07').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(450);
-    await page.click('#chapter-07 button.btn-story');
-    await page.waitForTimeout(400);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_ch07_letter_open.png') });
-    const letterVisible = await page.locator('#personal-letter-sheet').isVisible();
-
-    // Open Lightbox on Ch01 frame, press ArrowRight, then Escape
-    await page.locator('#chapter-01 .memory-frame__trigger').first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    await page.click('#chapter-01 .memory-frame__trigger');
+    // Test Lightbox inside Act II photo scene
+    await page.click('.memory-stage-frame .memory-frame__trigger');
     await page.waitForTimeout(300);
     const lightboxTitle1 = await page.locator('#lightbox-title').innerText();
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_lightbox.png') });
@@ -196,23 +166,66 @@ try {
     await page.waitForTimeout(250);
     const lightboxClosed = !(await page.locator('.memory-lightbox').evaluate((d) => d.open));
 
-    // Reverse scroll back to top via wheel events and check ground color + scrollY
-    for (let i = 0; i < 6; i++) {
-      await page.mouse.wheel(0, -1400);
-      await page.waitForTimeout(120);
-    }
-    await page.evaluate(() => {
-      document.getElementById('chapter-00')?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    });
-    await page.waitForTimeout(800);
-    const topGroundBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+    // Wheel forward moves to mem-02 Polaroid Pair & pauses autoplay
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_pair.png') });
+
+    // Jump via chapter popover to 05 · Birthday Memories and test Make a wish
+    await page.click('button[aria-controls="film-chapter-menu"]');
+    await page.waitForTimeout(200);
+    await page.click('#film-chapter-menu button:has-text("Birthday Memories")');
+    await page.waitForTimeout(900);
+    await page.click('.cinema-bday-wish button.btn-cinema-start');
+    await page.waitForTimeout(350);
+    const wishVisible = await page.locator('.cinema-wish-card').isVisible();
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_birthday.png') });
+
+    // Advance cleanly to Chapter 06 Twilight -> Second Fade to Black ("Some memories never really fade.")
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(750);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_twilight.png') });
+
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(1600);
+    const fade2Line = await page.locator('.blackout-heading').innerText();
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_fade2_blackout.png') });
+
+    // Advance into Act III Sunset Garden Finale & Open the Letter
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act3_sunset.png') });
+
+    await page.click('.ending-actions button:has-text("Open the Letter")');
+    await page.waitForTimeout(400);
+    const letterVisible = await page.locator('#ending-letter-drawer').isVisible();
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act3_letter_open.png') });
+
+    // Test Browse Archive transition & existing Chapter 02 heart pop
+    await page.click('.ending-actions button:has-text("Full Scrapbook Index")');
+    await page.waitForTimeout(900);
+    await page.locator('#chapter-02').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
+    await page.click('.ch02-heart-btn');
+    const heartLabel = await page.locator('.ch02-heart-btn').innerText();
+    await page.click('button:has-text("Film screening")');
+    await page.waitForTimeout(600);
 
     report.probe1440 = await page.evaluate(PROBE_FN);
     report.vitals.fullMotionBoot = bootVitals;
     report.vitals.fullMotionAfterScroll = await page.evaluate(() => ({
       cls: +window.__vitals.cls.toFixed(4),
     }));
-    report.interactions = { heartLabel, wishVisible, letterVisible, lightboxTitle1, lightboxTitle2, lightboxClosed, topGroundBg };
+    report.interactions = {
+      fade1Title,
+      fade2Line,
+      heartLabel,
+      wishVisible,
+      letterVisible,
+      lightboxTitle1,
+      lightboxTitle2,
+      lightboxClosed,
+    };
     report.scenarios.normal1440 = { errors, failed };
 
     await ctx.close();
@@ -246,22 +259,27 @@ try {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
     await page.goto(baseUrl, { waitUntil: 'networkidle' });
-    await page.waitForTimeout(1200);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_ch00_cover.png') });
-
-    // Open mobile chapter drawer
-    await page.tap('.doc-topbar button[aria-controls="chapter-index-drawer"]');
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_drawer_open.png') });
-    await page.tap('.chapter-drawer a[href="#chapter-05"]');
-    await page.waitForTimeout(900);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_ch05_birthday.png') });
-
-    await page.locator('#chapter-07').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(550);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act1_idle.png') });
+    await page.tap('.opening-title-card button.btn-cinema-start');
+    await page.waitForTimeout(650);
+    await page.tap('button:has-text("Skip intro")');
     await page.waitForTimeout(500);
-    await page.tap('#chapter-07 button.btn-story');
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_ch07_letter.png') });
+    await page.tap('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(850);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act2_spotlight.png') });
+
+    // Open mobile cinema chapter menu and jump to Act III Sunset Ending
+    await page.tap('.film-topbar button[aria-controls="film-chapter-menu"]');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_menu_open.png') });
+    await page.tap('#film-chapter-menu button:has-text("Sunset Garden")');
+    await page.waitForTimeout(950);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act3_ending.png') });
+
+    await page.tap('.ending-actions button:has-text("Open the Letter")');
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act3_letter.png') });
 
     report.probe390 = await page.evaluate(PROBE_FN);
     report.scenarios.mobile390 = { errors };

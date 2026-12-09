@@ -16,6 +16,7 @@ interface ChapterNavProps {
   audioEnabled?: boolean;
   audioPlaying?: boolean;
   onToggleAudio?: () => void;
+  onReturnToFilm?: () => void;
 }
 
 export function ChapterNav({
@@ -27,6 +28,7 @@ export function ChapterNav({
   audioEnabled = false,
   audioPlaying = false,
   onToggleAudio,
+  onReturnToFilm,
 }: ChapterNavProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const activeItem = items.find((i) => i.id === activeId) ?? items[0];
@@ -60,6 +62,16 @@ export function ChapterNav({
             <span className="doc-pill__dot" aria-hidden="true" />
             <span>Jump to Chapter 01</span>
           </a>
+          {onReturnToFilm && (
+            <button
+              type="button"
+              className="doc-pill"
+              data-js-only
+              onClick={onReturnToFilm}
+            >
+              <span>← Film screening</span>
+            </button>
+          )}
         </div>
 
         <div className="doc-topbar__group">

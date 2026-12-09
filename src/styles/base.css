@@ -70,13 +70,13 @@ body {
 .garden-canvas {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: 2;
   pointer-events: none;
 }
 
 .doc-shell {
-  position: relative;
-  z-index: 1;
+  position: static;
+  z-index: auto;
 }
 
 /* ---- Accessibility & Focus ---- */
@@ -420,12 +420,7 @@ textarea {
   align-items: center;
   justify-content: space-between;
   padding-inline: var(--margin);
-  background: linear-gradient(
-    to bottom,
-    var(--bg) 0%,
-    var(--bg) 70%,
-    color-mix(in srgb, var(--bg) 0%, transparent) 100%
-  );
+  background: transparent;
   pointer-events: none;
 }
 

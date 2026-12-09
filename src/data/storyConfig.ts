@@ -36,6 +36,21 @@ export interface StoryConfig {
     subtitle: string;
     secondaryLine: string;
     ctaLabel: string;
+    gardenHeading: string;
+    gardenSubline: string;
+    cutsceneCaptions: {
+      gardenAfterRain: string;
+      noticesLeaf: string;
+      leafApproaches: string;
+      leafTouches: string;
+      eyesClose: string;
+      intoMemories: string;
+      memoriesAppear: string;
+      moreMemories: string;
+      memoryCollageQuote: string;
+      eyesOpen: string;
+      returnToGarden: string;
+    };
   };
   chapters: {
     ch01: {
@@ -108,6 +123,26 @@ export interface StoryConfig {
     };
   };
   littleMemoryPrompts: LittleMemoryPrompt[];
+  film: {
+    startCta: string;
+    openingSubtitle: string;
+    blackout1Title: string;
+    blackout2Line: string;
+    endingHeading: string;
+    endingAltLine: string;
+    closingCredit: string;
+    sceneDurationsSec: {
+      opening: number;
+      fade1: number;
+      shortQuote: number;
+      singlePhoto: number;
+      pairPhoto: number;
+      collage: number;
+      birthday: number;
+      emotional: number;
+      fade2: number;
+    };
+  };
   audio: {
     enabled: boolean;
     src: string;
@@ -128,6 +163,21 @@ export const storyConfig: StoryConfig = {
     subtitle: 'Some stories are not written in books. They live in little moments.',
     secondaryLine: 'An archive of photographs, laughter, places and everything in between.',
     ctaLabel: 'Begin our little story',
+    gardenHeading: 'Take a Little Walk Through Our Memories',
+    gardenSubline: 'Some memories are waiting in the blossoms to be discovered.',
+    cutsceneCaptions: {
+      gardenAfterRain: 'A quiet garden after the rain...',
+      noticesLeaf: 'A single petal detaches from the branch...',
+      leafApproaches: '...and drifts gently toward her...',
+      leafTouches: 'It brushes her eyelids... and she closes her eyes...',
+      eyesClose: 'The world slowly closes with her...',
+      intoMemories: '...and she falls into a world of our memories.',
+      memoriesAppear: 'That little day.',
+      moreMemories: 'The places we remember.',
+      memoryCollageQuote: 'All the little things... The laughter we still carry...',
+      eyesOpen: 'She opens her eyes...',
+      returnToGarden: '...and returns to the garden, where the memories feel closer than ever.',
+    },
   },
   chapters: {
     ch01: {
@@ -258,9 +308,29 @@ export const storyConfig: StoryConfig = {
       memoryId: 'little-03',
     },
   ],
+  film: {
+    startCta: 'BEGIN OUR FILM',
+    openingSubtitle: 'A collection of moments, memories and everything in between.',
+    blackout1Title: 'Our Memories',
+    blackout2Line: 'Some memories never really fade.',
+    endingHeading: 'To all the little chapters still waiting for us.',
+    endingAltLine: 'The chapter may change, but the memories stay.',
+    closingCredit: 'Made with love, Himansh.',
+    sceneDurationsSec: {
+      opening: 12,
+      fade1: 4.2,
+      shortQuote: 6,
+      singlePhoto: 8,
+      pairPhoto: 10,
+      collage: 12,
+      birthday: 13,
+      emotional: 11,
+      fade2: 4.6,
+    },
+  },
   audio: {
-    enabled: false,
-    src: '',
-    title: 'Our Soundtrack',
+    enabled: true,
+    src: '/audio/romantic-cinematic.mp3',
+    title: 'Romantic Score',
   },
 };
