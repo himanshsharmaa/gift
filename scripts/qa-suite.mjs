@@ -182,6 +182,13 @@ try {
     await page.waitForTimeout(900);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_pair.png') });
 
+    // Step through Collage & Contact Reel in Act II before Birthday so screenshots & video inspect all compositions
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(700);
+    await page.mouse.wheel(0, 120);
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_collage.png') });
+
     // Jump via chapter popover to 05 · Birthday Memories and test Make a wish
     await page.click('button[aria-controls="film-chapter-menu"]');
     await page.waitForTimeout(200);
@@ -192,11 +199,15 @@ try {
     const wishVisible = await page.locator('.cinema-wish-card').isVisible();
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_birthday.png') });
 
-    // Advance cleanly to Chapter 06 Twilight -> Second Fade to Black ("Some memories never really fade.")
-    await page.click('button[aria-label="Next film scene"]');
+    // Jump via chapter popover to 06 · Last College Birthday -> Twilight Still -> Fade 2 ("Some memories never really fade.")
+    await page.click('button[aria-controls="film-chapter-menu"]');
+    await page.waitForTimeout(200);
+    await page.click('#film-chapter-menu button:has-text("Last College Birthday")');
     await page.waitForTimeout(750);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_twilight.png') });
 
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForTimeout(450);
     await page.click('button[aria-label="Next film scene"]');
     await page.waitForTimeout(1600);
     const fade2Line = await page.locator('.blackout-heading').innerText();
@@ -212,9 +223,65 @@ try {
     const letterVisible = await page.locator('#ending-letter-drawer').isVisible();
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act3_letter_open.png') });
 
-    // Test Browse Archive transition & existing Chapter 02 heart pop
+    // Test Browse Archive transition, existing Chapter 02 heart pop & verify all 46 numbered photographs load in order
     await page.click('.ending-actions button:has-text("Full Scrapbook Index")');
     await page.waitForTimeout(900);
+    const frameLocators = page.locator('.memory-frame__img');
+    const frameCount = await frameLocators.count();
+    for (let idx = 0; idx < frameCount; idx++) {
+      await frameLocators.nth(idx).scrollIntoViewIfNeeded();
+      await page.waitForTimeout(45);
+    }
+    await page.waitForTimeout(450);
+
+    const archivePhotos = await page.evaluate(async () => {
+      const imgs = [...document.querySelectorAll('.memory-frame__img')];
+      await Promise.all(
+        imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise((res) => {
+                img.addEventListener('load', res, { once: true });
+                img.addEventListener('error', res, { once: true });
+                setTimeout(res, 2500);
+              })
+        )
+      );
+      return imgs.map((img) => {
+        const pathname = new URL(img.src).pathname;
+        const apRect = img.closest('.memory-frame__aperture')?.getBoundingClientRect();
+        const imgRect = img.getBoundingClientRect();
+        const fit = getComputedStyle(img).objectFit;
+        return {
+          path: pathname,
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+          naturalHeight: img.naturalHeight,
+          objectFit: fit,
+          withinAperture: Boolean(
+            apRect &&
+              imgRect.left >= apRect.left - 2 &&
+              imgRect.right <= apRect.right + 2 &&
+              imgRect.top >= apRect.top - 2 &&
+              imgRect.bottom <= apRect.bottom + 2
+          ),
+        };
+      });
+    });
+
+    const expectedPaths = Array.from({ length: 46 }, (_, i) => `/memories/${i + 1}.webp`);
+    const actualPaths = archivePhotos.map((p) => p.path);
+    const brokenImages = archivePhotos.filter((p) => !p.complete || p.naturalWidth <= 0);
+    const uncontainedImages = archivePhotos.filter((p) => p.objectFit !== 'contain' || !p.withinAperture);
+    const orderMatches =
+      actualPaths.length === expectedPaths.length &&
+      actualPaths.every((p, i) => p === expectedPaths[i]);
+    if (!orderMatches || brokenImages.length > 0) {
+      throw new Error(
+        `Photo audit failed: count=${actualPaths.length}, orderMatches=${orderMatches}, broken=${JSON.stringify(brokenImages.map((b) => b.path))}`
+      );
+    }
+
     await page.locator('#chapter-02').scrollIntoViewIfNeeded();
     await page.waitForTimeout(450);
     await page.click('.ch02-heart-btn');
@@ -239,6 +306,11 @@ try {
       lightboxTitle1,
       lightboxTitle2,
       lightboxClosed,
+      archivePhotoCount: archivePhotos.length,
+      archiveUniqueCount: new Set(actualPaths).size,
+      archiveNumericOrderVerified: orderMatches,
+      brokenImageCount: brokenImages.length,
+      uncontainedImageCount: uncontainedImages.length,
     };
     report.scenarios.normal1440 = { errors, failed };
 
@@ -282,6 +354,10 @@ try {
     await page.tap('button[aria-label="Next film scene"]');
     await page.waitForTimeout(850);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act2_spotlight.png') });
+    const mobilePhotoOk = await page.evaluate(() => {
+      const img = document.querySelector('.memory-frame__img');
+      return Boolean(img && img.complete && img.naturalWidth > 0 && getComputedStyle(img).objectFit === 'contain');
+    });
 
     // Open mobile cinema chapter menu and jump to Act III Sunset Ending
     await page.tap('.film-topbar button[aria-controls="film-chapter-menu"]');
@@ -290,13 +366,26 @@ try {
     await page.tap('#film-chapter-menu button:has-text("Sunset Garden")');
     await page.waitForTimeout(950);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act3_ending.png') });
+    const mobileEndingFits = await page.evaluate(() => {
+      const stage = document.querySelector('.ending-stage');
+      const copy = document.querySelector('.ending-copy-col');
+      const sr = stage?.getBoundingClientRect();
+      const cr = copy?.getBoundingClientRect();
+      return Boolean(stage && copy && sr && cr && cr.right <= sr.right + 2 && stage.scrollWidth <= stage.clientWidth + 2);
+    });
+    if (!mobileEndingFits) {
+      throw new Error('Mobile Act III ending stage clipped or overflowed copy column.');
+    }
 
     await page.tap('.ending-actions button:has-text("Open the Letter")');
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/390_act3_letter.png') });
 
     report.probe390 = await page.evaluate(PROBE_FN);
-    report.scenarios.mobile390 = { errors };
+    report.scenarios.mobile390 = { errors, mobilePhotoOk, mobileEndingFits };
+    if (!mobilePhotoOk) {
+      throw new Error('Mobile Act II spotlight photo failed to load or used non-contain fit.');
+    }
     await ctx.close();
   }
 

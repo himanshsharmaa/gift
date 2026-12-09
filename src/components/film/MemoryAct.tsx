@@ -62,16 +62,16 @@ export function MemoryAct({
         emergeFromTunnel,
       });
 
-      // 2. Ongoing slow Ken Burns drift / gentle camera pull-back obeys Play/Pause
-      const photoEls = gsap.utils.toArray<HTMLElement>('.memory-frame__aperture', node);
+      // 2. Ongoing slow Ken Burns drift / gentle camera pull-back obeys Play/Pause without clipping frame borders
+      const photoEls = gsap.utils.toArray<HTMLElement>('.memory-frame__img', node);
       if (photoEls.length) {
         const isPullBack = scene.composition === 'twilight-still';
         const driftTl = gsap.timeline();
         driftTl.fromTo(
           photoEls,
-          { scale: isPullBack ? 1.04 : 1.0 },
+          { scale: isPullBack ? 1.035 : 1.0 },
           {
-            scale: isPullBack ? 0.98 : 1.045,
+            scale: isPullBack ? 0.99 : 1.035,
             duration: dur,
             ease: 'sine.inOut',
           },
@@ -193,19 +193,21 @@ export function MemoryAct({
       case 'collage':
         return (
           <div className="cinema-comp cinema-comp--collage">
+            <div className="cinema-collage-center">
+              <BotanicalFlower species="wild-rose" size={62} bloomed />
+              <div className="cinema-collage-heading">
+                <p className="cinema-kicker">
+                  CHAPTER {scene.chapterNumeral} · {scene.chapterTitle}
+                </p>
+                <h1 id="cover-title" className="cinema-hand">{scene.quote}</h1>
+              </div>
+            </div>
             <div className="cinema-collage-grid">
               {m1 && (
                 <div className="cinema-collage-a">
                   <MemoryFrame memory={m1} eager onSelect={handleOpenPhoto} />
                 </div>
               )}
-              <div className="cinema-collage-center">
-                <BotanicalFlower species="wild-rose" size={76} bloomed />
-                <p className="cinema-kicker">
-                  CHAPTER {scene.chapterNumeral} · {scene.chapterTitle}
-                </p>
-                <h1 id="cover-title" className="cinema-hand">{scene.quote}</h1>
-              </div>
               {m2 && (
                 <div className="cinema-collage-b">
                   <MemoryFrame memory={m2} eager onSelect={handleOpenPhoto} />
@@ -270,7 +272,6 @@ export function MemoryAct({
             <div className="cinema-reel-strip">
               {[m1, m2, m3, m4, m5, m6]
                 .filter((x): x is Memory => Boolean(x))
-                .slice(0, 4)
                 .map((m) => (
                   <div key={m.id} className="cinema-reel-cell">
                     <MemoryFrame memory={m} eager onSelect={handleOpenPhoto} />

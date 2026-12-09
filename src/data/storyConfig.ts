@@ -289,7 +289,7 @@ export const storyConfig: StoryConfig = {
       title: '[Little Memory 01]',
       date: '[Date if known]',
       note: '[Add an inside joke, late tea run, or tiny moment you both smile about]',
-      memoryId: 'little-01',
+      memoryId: 'memory-06',
     },
     {
       id: 'lm-2',
@@ -297,7 +297,7 @@ export const storyConfig: StoryConfig = {
       title: '[Little Memory 02]',
       date: '[Date if known]',
       note: '[Add a conversation or candid moment worth keeping]',
-      memoryId: 'little-02',
+      memoryId: 'memory-07',
     },
     {
       id: 'lm-3',
@@ -305,7 +305,7 @@ export const storyConfig: StoryConfig = {
       title: '[Little Memory 03]',
       date: '[Date if known]',
       note: '[Add a shared tradition or funny photograph story]',
-      memoryId: 'little-03',
+      memoryId: 'memory-08',
     },
   ],
   film: {

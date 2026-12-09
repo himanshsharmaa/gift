@@ -31,7 +31,7 @@ export function EndingAct({
   const [letterOpen, setLetterOpen] = useState(false);
 
   const finalPhoto = useMemo(
-    () => memories.find((m) => m.id === 'epilogue-01') ?? memories[memories.length - 1],
+    () => memories.find((m) => m.chapter === 'epilogue') ?? memories[memories.length - 1],
     []
   );
 

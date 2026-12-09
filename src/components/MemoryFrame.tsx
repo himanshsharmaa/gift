@@ -1,3 +1,4 @@
+import type React from 'react';
 import { isMemoryPlaceholder, type Memory } from '../data/memories';
 
 interface MemoryFrameProps {
@@ -16,16 +17,23 @@ export function MemoryFrame({
   const placeholder = isMemoryPlaceholder(memory);
   const frameClass = `memory-frame memory-frame--${memory.frameStyle ?? 'editorial'} ${className}`.trim();
   const ratio = memory.aspectRatio ?? '4 / 5';
+  const ar = memory.width > 0 && memory.height > 0 ? +(memory.width / memory.height).toFixed(4) : 0.8;
   const focalX = memory.focalPoint?.x ?? 50;
   const focalY = memory.focalPoint?.y ?? 40;
 
   return (
-    <figure className={frameClass} data-reveal="settle">
+    <figure
+      className={frameClass}
+      style={{ '--frame-ar': ar } as React.CSSProperties}
+      data-reveal="settle"
+    >
       <button
         type="button"
         className="memory-frame__trigger"
         onClick={(e) => onSelect?.(memory, e.currentTarget)}
-        aria-label={`Open ${memory.title}: ${memory.caption}`}
+        aria-label={
+          memory.caption ? `Open ${memory.title}: ${memory.caption}` : `Open ${memory.title}`
+        }
       >
         <div
           className="memory-frame__aperture"
@@ -40,15 +48,27 @@ export function MemoryFrame({
           )}
 
           {!placeholder ? (
-            <img
-              src={memory.image}
-              alt={memory.alt}
-              loading={eager ? 'eager' : 'lazy'}
-              decoding="async"
-              fetchPriority={eager ? 'high' : 'auto'}
-              className="memory-frame__img"
-              style={{ objectPosition: `${focalX}% ${focalY}%` }}
-            />
+            <>
+              <img
+                src={memory.image}
+                alt=""
+                aria-hidden="true"
+                loading={eager ? 'eager' : 'lazy'}
+                decoding="async"
+                className="memory-frame__backdrop"
+              />
+              <img
+                src={memory.image}
+                alt={memory.alt}
+                width={memory.width}
+                height={memory.height}
+                loading={eager ? 'eager' : 'lazy'}
+                decoding="async"
+                fetchPriority={eager ? 'high' : 'auto'}
+                className="memory-frame__img"
+                style={{ objectPosition: `${focalX}% ${focalY}%` }}
+              />
+            </>
           ) : (
             <div className="memory-frame__placeholder">
               <svg
@@ -122,7 +142,7 @@ export function MemoryFrame({
           <span className="memory-frame__title">{memory.title}</span>
           {memory.date && <time className="memory-frame__date">{memory.date}</time>}
         </div>
-        <p className="memory-frame__text">{memory.caption}</p>
+        {memory.caption && <p className="memory-frame__text">{memory.caption}</p>}
         {memory.location && (
           <p className="memory-frame__location">{memory.location}</p>
         )}

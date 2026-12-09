@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
 import { isMemoryPlaceholder, type Memory } from '../data/memories';
 import { pauseSmoothScroll, resumeSmoothScroll } from '../lib/motion';
 
@@ -102,17 +102,33 @@ export function MemoryLightbox({
           <div className="memory-lightbox__body">
             <div
               className="memory-lightbox__media"
-              style={{ aspectRatio: memory.aspectRatio ?? '4 / 5' }}
+              style={{
+                aspectRatio: memory.aspectRatio ?? '4 / 5',
+                '--frame-ar':
+                  memory.width > 0 && memory.height > 0
+                    ? +(memory.width / memory.height).toFixed(4)
+                    : 0.8,
+              } as CSSProperties}
             >
               {!isMemoryPlaceholder(memory) ? (
-                <img
-                  src={memory.image}
-                  alt={memory.alt}
-                  className="memory-frame__img"
-                  style={{
-                    objectPosition: `${memory.focalPoint?.x ?? 50}% ${memory.focalPoint?.y ?? 40}%`,
-                  }}
-                />
+                <>
+                  <img
+                    src={memory.image}
+                    alt=""
+                    aria-hidden="true"
+                    className="memory-frame__backdrop"
+                  />
+                  <img
+                    src={memory.image}
+                    alt={memory.alt}
+                    width={memory.width}
+                    height={memory.height}
+                    className="memory-frame__img"
+                    style={{
+                      objectPosition: `${memory.focalPoint?.x ?? 50}% ${memory.focalPoint?.y ?? 40}%`,
+                    }}
+                  />
+                </>
               ) : (
                 <div className="memory-frame__placeholder">
                   <span className="memory-frame__slot-id">{memory.id.toUpperCase()}</span>
@@ -131,7 +147,7 @@ export function MemoryLightbox({
               {memory.location && (
                 <p className="memory-frame__location">{memory.location}</p>
               )}
-              <p className="memory-frame__text">{memory.caption}</p>
+              {memory.caption && <p className="memory-frame__text">{memory.caption}</p>}
               {memory.note && (
                 <blockquote className="hand-note memory-lightbox__note">
                   {memory.note}

@@ -425,7 +425,7 @@
   box-shadow: 0 20px 56px -18px rgba(10, 6, 8, 0.55);
 }
 
-.film-act--memories--tunnel .memory-frame__trigger {
+.film-act--memories--tunnel .memory-frame__aperture {
   box-shadow: 0 24px 64px -16px rgba(10, 6, 8, 0.65), 0 0 44px -8px rgba(247, 221, 229, 0.42);
 }
 
@@ -482,12 +482,22 @@
   color: #C8D8C0;
 }
 
-/* Polaroids inside darkroom keep warm paper rim with dark ink caption inside the Polaroid base */
+/* Polaroids inside darkroom keep warm paper rim hugging photo's true proportions */
 .film-act--memories .memory-frame--polaroid {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
   background: #FFFDF9;
   padding: 0.65rem 0.65rem 1.05rem;
   border-radius: 3px;
   box-shadow: 0 28px 64px -18px rgba(0, 0, 0, 0.62);
+}
+
+.film-act--memories--tunnel .memory-frame__caption {
+  padding: 0.55rem 0.9rem;
+  border-radius: 10px;
+  background: rgba(24, 14, 19, 0.72);
+  border: 1px solid rgba(247, 221, 229, 0.22);
 }
 
 .film-act--memories .memory-frame--polaroid .memory-frame__title {
@@ -544,8 +554,8 @@
   align-items: center;
 }
 
-.cinema-comp--spotlight .memory-frame__aperture {
-  max-height: clamp(16rem, 52svh, 31rem);
+.cinema-comp--spotlight .memory-frame {
+  --frame-max-h: clamp(16rem, 52svh, 31rem);
 }
 
 .cinema-comp__copy {
@@ -622,8 +632,8 @@
   align-items: center;
 }
 
-.cinema-pair-grid .memory-frame__aperture {
-  max-height: clamp(13rem, 38svh, 23rem);
+.cinema-pair-grid .memory-frame {
+  --frame-max-h: clamp(13rem, 38svh, 23rem);
 }
 
 .cinema-tilt-left {
@@ -634,43 +644,56 @@
   transform: rotate(2.2deg) translateY(0.75rem);
 }
 
-/* Collage composition */
+/* Collage composition (banner + all 3 balanced frames visible on desktop & mobile) */
+.cinema-comp--collage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  align-items: center;
+}
+
+.cinema-collage-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: left;
+  gap: 1rem;
+  padding: 0.8rem 1.4rem;
+  border-radius: 16px;
+  background: rgba(255, 253, 249, 0.08);
+  border: 1px solid rgba(247, 221, 229, 0.25);
+  max-width: 54rem;
+}
+
+.cinema-collage-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
 .cinema-collage-grid {
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--gutter);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2.4vw, 2rem);
   align-items: center;
 }
 
 .cinema-collage-a {
-  grid-column: 1 / span 4;
-  transform: rotate(-2.5deg);
-}
-
-.cinema-collage-center {
-  grid-column: 5 / span 4;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 0.65rem;
-  padding: 1.25rem;
-  border-radius: 16px;
-  background: rgba(255, 253, 249, 0.07);
-  border: 1px solid rgba(247, 221, 229, 0.25);
+  transform: rotate(-1.8deg);
 }
 
 .cinema-collage-b {
-  grid-column: 9 / span 4;
-  transform: rotate(2.8deg);
+  transform: rotate(1.4deg) translateY(0.45rem);
 }
 
 .cinema-collage-c {
-  display: none;
+  display: block;
+  transform: rotate(-1.2deg);
 }
 
-.cinema-collage-grid .memory-frame__aperture {
-  max-height: clamp(12rem, 36svh, 21rem);
+.cinema-collage-grid .memory-frame {
+  --frame-max-h: clamp(11rem, 34svh, 19rem);
 }
 
 /* World-path composition */
@@ -688,8 +711,8 @@
   gap: 0.55rem;
 }
 
-.cinema-world-stop .memory-frame__aperture {
-  max-height: clamp(10rem, 30svh, 17rem);
+.cinema-world-stop .memory-frame {
+  --frame-max-h: clamp(10rem, 30svh, 17rem);
 }
 
 .cinema-stop-tag {
@@ -710,8 +733,8 @@
   width: min(64rem, 100%);
 }
 
-.cinema-panorama-frame .memory-frame__aperture {
-  max-height: clamp(15rem, 48svh, 28rem);
+.cinema-panorama-frame .memory-frame {
+  --frame-max-h: clamp(15rem, 48svh, 28rem);
 }
 
 .cinema-panorama-caption {
@@ -729,8 +752,8 @@
   margin-top: 1rem;
 }
 
-.cinema-reel-cell .memory-frame__aperture {
-  max-height: clamp(10rem, 30svh, 17rem);
+.cinema-reel-cell .memory-frame {
+  --frame-max-h: clamp(10rem, 30svh, 17rem);
 }
 
 /* Birthday Altar composition */
@@ -748,8 +771,8 @@
   align-items: end;
 }
 
-.cinema-bday-photos .memory-frame__aperture {
-  max-height: clamp(13rem, 38svh, 23rem);
+.cinema-bday-photos .memory-frame {
+  --frame-max-h: clamp(13rem, 38svh, 23rem);
 }
 
 .cinema-bday-wish {
@@ -785,8 +808,8 @@
   align-items: center;
 }
 
-.cinema-twilight-wide .memory-frame__aperture {
-  max-height: clamp(14rem, 44svh, 25rem);
+.cinema-twilight-wide .memory-frame {
+  --frame-max-h: clamp(14rem, 44svh, 25rem);
 }
 
 .cinema-twilight-aside {
@@ -795,8 +818,8 @@
   gap: 0.8rem;
 }
 
-.cinema-twilight-aside .memory-frame__aperture {
-  max-height: clamp(10rem, 24svh, 13.5rem);
+.cinema-twilight-aside .memory-frame {
+  --frame-max-h: clamp(10rem, 24svh, 13.5rem);
 }
 
 /* ---- Act III: Sunset Cherry Blossom Finale ---- */
@@ -824,8 +847,23 @@
   display: none;
 }
 
-.ending-photo-col .memory-frame__aperture {
-  max-height: clamp(13rem, 42svh, 24rem);
+.ending-photo-col,
+.ending-copy-col,
+.cinema-comp__photo,
+.cinema-comp__copy,
+.cinema-collage-a,
+.cinema-collage-b,
+.cinema-collage-c,
+.cinema-world-stop,
+.cinema-twilight-wide,
+.cinema-twilight-aside,
+.cinema-bday-photos,
+.cinema-bday-wish {
+  min-width: 0;
+}
+
+.ending-photo-col .memory-frame {
+  --frame-max-h: clamp(13rem, 42svh, 24rem);
 }
 
 .ending-copy-col {
@@ -1167,14 +1205,28 @@
   .cinema-comp--birthday,
   .cinema-twilight-grid,
   .ending-stage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.1rem;
+  }
+
+  .cinema-collage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .cinema-collage-center {
+    flex-direction: column;
+    text-align: center;
   }
 
   .cinema-pair-grid,
   .cinema-world-stops {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.9rem;
+  }
+
+  .cinema-bday-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cinema-reel-strip {
@@ -1183,9 +1235,8 @@
   }
 
   .cinema-collage-a,
-  .cinema-collage-center,
-  .cinema-collage-b {
-    grid-column: 1 / -1;
+  .cinema-collage-b,
+  .cinema-collage-c {
     transform: none;
   }
 
@@ -1194,15 +1245,15 @@
     transform: none;
   }
 
-  .cinema-comp--spotlight .memory-frame__aperture,
-  .cinema-pair-grid .memory-frame__aperture,
-  .cinema-collage-grid .memory-frame__aperture,
-  .cinema-world-stop .memory-frame__aperture,
-  .cinema-panorama-frame .memory-frame__aperture,
-  .cinema-bday-photos .memory-frame__aperture,
-  .cinema-twilight-wide .memory-frame__aperture,
-  .ending-photo-col .memory-frame__aperture {
-    max-height: 14.5rem;
+  .cinema-comp--spotlight .memory-frame,
+  .cinema-pair-grid .memory-frame,
+  .cinema-collage-grid .memory-frame,
+  .cinema-world-stop .memory-frame,
+  .cinema-panorama-frame .memory-frame,
+  .cinema-bday-photos .memory-frame,
+  .cinema-twilight-wide .memory-frame,
+  .ending-photo-col .memory-frame {
+    --frame-max-h: 14.5rem;
   }
 
   .cinema-cake-svg {

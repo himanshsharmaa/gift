@@ -103,6 +103,14 @@ export function Chapter03OurWorld({ onSelectMemory }: Chapter03OurWorldProps) {
               );
             })}
           </div>
+
+          {photos.length > chapter.stops.length && (
+            <div className="ch03-extra-grid">
+              {photos.slice(chapter.stops.length).map((photo) => (
+                <MemoryFrame key={photo.id} memory={photo} onSelect={onSelectMemory} />
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>

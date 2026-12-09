@@ -11,7 +11,7 @@ interface Chapter06LastBirthdayProps {
 
 export function Chapter06LastBirthday({ onSelectMemory }: Chapter06LastBirthdayProps) {
   const chapter = storyConfig.chapters.ch06;
-  const [wideFrame, stillPolaroid] = getChapterMemories('final-chapter');
+  const [wideFrame, ...asideFrames] = getChapterMemories('final-chapter');
 
   return (
     <section
@@ -81,7 +81,9 @@ export function Chapter06LastBirthday({ onSelectMemory }: Chapter06LastBirthdayP
         </div>
 
         <div className="ch06-aside">
-          {stillPolaroid && <MemoryFrame memory={stillPolaroid} onSelect={onSelectMemory} />}
+          {asideFrames.map((frame) => (
+            <MemoryFrame key={frame.id} memory={frame} onSelect={onSelectMemory} />
+          ))}
           <div className="ch06-hand-card" data-reveal="settle">
             <span className="hand-note">{chapter.handwrittenNote}</span>
             <p className="chapter__subcopy">
