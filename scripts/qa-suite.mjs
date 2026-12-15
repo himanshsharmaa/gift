@@ -37,7 +37,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}`;
 
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ headless: true });
 
 const report = {
   timestamp: new Date().toISOString(),
@@ -269,7 +269,10 @@ try {
       });
     });
 
-    const expectedPaths = Array.from({ length: 46 }, (_, i) => `/memories/${i + 1}.webp`);
+    const excludedPublicIds = new Set([25, 30, 40, 46]);
+    const expectedPaths = Array.from({ length: 45 }, (_, i) => i + 1)
+      .filter((id) => !excludedPublicIds.has(id))
+      .map((id) => `/memories/${id}.webp`);
     const actualPaths = archivePhotos.map((p) => p.path);
     const brokenImages = archivePhotos.filter((p) => !p.complete || p.naturalWidth <= 0);
     const uncontainedImages = archivePhotos.filter((p) => p.objectFit !== 'contain' || !p.withinAperture);

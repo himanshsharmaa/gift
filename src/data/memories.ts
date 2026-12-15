@@ -1,9 +1,8 @@
 /**
  * Editable Photo & Memory Manifest — A Garden of Little Memories
  * --------------------------------------------------------------------------
- * Every processed photograph lives at `public/memories/1.webp` .. `46.webp` in
- * exact deterministic natural sort order (matching `.local-private/PHOTO_INDEX.md`
- * and `.local-private/memory-photo-contact-sheet.jpg`).
+ * Processed public photographs live at `public/memories/1.webp` .. `45.webp`.
+ * Private and deleted source IDs are intentionally excluded.
  *
  * Captions, dates, locations, and notes are intentionally empty until supplied.
  * Adjust `focalPoint: { x, y }` (0–100%) if needed when selecting crops.
@@ -405,21 +404,6 @@ export const memories: Memory[] = [
     order: 24,
   },
   {
-    id: 'memory-25',
-    image: '/memories/25.webp',
-    placeholder: false,
-    chapter: 'favourite-moments',
-    title: 'Memory 25',
-    caption: '',
-    alt: 'Memory photograph 25',
-    width: 1920,
-    height: 1080,
-    aspectRatio: '1920 / 1080',
-    focalPoint: { x: 54, y: 44 },
-    frameStyle: 'strip',
-    order: 25,
-  },
-  {
     id: 'memory-26',
     image: '/memories/26.webp',
     placeholder: false,
@@ -478,21 +462,6 @@ export const memories: Memory[] = [
     focalPoint: { x: 46, y: 52 },
     frameStyle: 'polaroid',
     order: 29,
-  },
-  {
-    id: 'memory-30',
-    image: '/memories/30.webp',
-    placeholder: false,
-    chapter: 'favourite-moments',
-    title: 'Memory 30',
-    caption: '',
-    alt: 'Memory photograph 30',
-    width: 720,
-    height: 405,
-    aspectRatio: '720 / 405',
-    focalPoint: { x: 56, y: 38 },
-    frameStyle: 'strip',
-    order: 30,
   },
   {
     id: 'memory-31',
@@ -630,21 +599,6 @@ export const memories: Memory[] = [
     order: 39,
   },
   {
-    id: 'memory-40',
-    image: '/memories/40.webp',
-    placeholder: false,
-    chapter: 'birthday',
-    title: 'Memory 40',
-    caption: '',
-    alt: 'Memory photograph 40',
-    width: 512,
-    height: 288,
-    aspectRatio: '512 / 288',
-    focalPoint: { x: 50, y: 50 },
-    frameStyle: 'editorial',
-    order: 40,
-  },
-  {
     id: 'memory-41',
     image: '/memories/41.webp',
     placeholder: false,
@@ -718,21 +672,6 @@ export const memories: Memory[] = [
     focalPoint: { x: 50, y: 46 },
     frameStyle: 'editorial',
     order: 45,
-  },
-  {
-    id: 'memory-46',
-    image: '/memories/46.webp',
-    placeholder: false,
-    chapter: 'epilogue',
-    title: 'Memory 46',
-    caption: '',
-    alt: 'Memory photograph 46',
-    width: 899,
-    height: 1599,
-    aspectRatio: '899 / 1599',
-    focalPoint: { x: 44, y: 58 },
-    frameStyle: 'editorial',
-    order: 46,
   },
 ];
 

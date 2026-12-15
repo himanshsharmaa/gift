@@ -219,7 +219,7 @@ export const THREE_ACT_SCENES: readonly FilmScene[] = [
     duration: d.collage,
     transition: 'film-strip-slide',
     composition: 'contact-reel',
-    memoryIds: ['memory-25', 'memory-26', 'memory-27', 'memory-28'],
+    memoryIds: ['memory-26', 'memory-27', 'memory-28', 'memory-29'],
   },
   {
     id: 'mem-14-keep-montage-a',
@@ -230,7 +230,7 @@ export const THREE_ACT_SCENES: readonly FilmScene[] = [
     duration: d.collage,
     transition: 'memory-scatter',
     composition: 'collage',
-    memoryIds: ['memory-29', 'memory-30', 'memory-31'],
+    memoryIds: ['memory-31', 'memory-32', 'memory-33'],
   },
   {
     id: 'mem-15-keep-reel-b',
@@ -264,7 +264,7 @@ export const THREE_ACT_SCENES: readonly FilmScene[] = [
     duration: d.birthday,
     transition: 'warm-light-leak',
     composition: 'birthday-altar',
-    memoryIds: ['memory-39', 'memory-40'],
+    memoryIds: ['memory-39', 'memory-41'],
   },
   {
     id: 'mem-18-birthday-pair',
@@ -313,7 +313,7 @@ export const THREE_ACT_SCENES: readonly FilmScene[] = [
     transition: 'film-dissolve',
   },
 
-  /* ---- ACT III: ROMANTIC SUNSET CHERRY BLOSSOM FINALE (Photograph 46) ---- */
+  /* ---- ACT III: ROMANTIC SUNSET CHERRY BLOSSOM FINALE ---- */
   {
     id: 'act3-ending',
     act: 'act-3',
@@ -323,7 +323,6 @@ export const THREE_ACT_SCENES: readonly FilmScene[] = [
     secondaryQuote: storyConfig.film.endingAltLine,
     duration: 0,
     transition: 'petal-wipe',
-    memoryIds: ['memory-46'],
     requiresUserAction: true,
     isFinale: true,
   },
