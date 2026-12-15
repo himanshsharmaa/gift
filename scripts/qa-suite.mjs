@@ -139,13 +139,13 @@ try {
     await page.waitForFunction(
       () => {
         const audio = document.querySelector('[data-testid="film-bgm"]');
-        return audio instanceof HTMLAudioElement && !audio.paused && audio.currentTime > 0.1;
+        return audio instanceof HTMLAudioElement && !audio.paused && audio.currentTime > 2.1;
       },
       null,
       { timeout: 10000 }
     );
     const soundStartedBeforeFilm = await page.locator('[data-testid="film-bgm"]').evaluate(
-      (audio) => !audio.paused && audio.currentTime > 0.1
+      (audio) => !audio.paused && audio.currentTime > 2.1
     );
     if (!soundStartedBeforeFilm) {
       throw new Error('Enabling soundtrack from the opening screen did not start music.');
@@ -332,7 +332,7 @@ try {
         const audio = [...document.querySelectorAll('audio')].find((item) =>
           item.currentSrc.endsWith('/audio/romantic-cinematic.mp3')
         );
-        return audio && !audio.paused && audio.currentTime > 0.1;
+        return audio && !audio.paused && audio.currentTime > 2.1;
       },
       null,
       { timeout: 10000 }

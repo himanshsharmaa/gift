@@ -1,8 +1,27 @@
 const SOUNDTRACK_GAIN = 8;
+const SOUNDTRACK_START_OFFSET_SECONDS = 2;
 
 export interface SoundtrackAudioGraph {
   context: AudioContext;
   gain: GainNode;
+}
+
+export function playSoundtrackAudio(audio: HTMLAudioElement): Promise<void> {
+  if (audio.currentTime < SOUNDTRACK_START_OFFSET_SECONDS) {
+    const skipQuietLead = () => {
+      if (audio.currentTime < SOUNDTRACK_START_OFFSET_SECONDS) {
+        audio.currentTime = SOUNDTRACK_START_OFFSET_SECONDS;
+      }
+    };
+
+    if (audio.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      skipQuietLead();
+    } else {
+      audio.addEventListener('loadedmetadata', skipQuietLead, { once: true });
+    }
+  }
+
+  return audio.play();
 }
 
 export function createSoundtrackAudioGraph(

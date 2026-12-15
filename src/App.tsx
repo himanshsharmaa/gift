@@ -29,6 +29,7 @@ import { MemoryLightbox } from './components/MemoryLightbox';
 import { FilmDirector } from './components/film/FilmDirector';
 import {
   createSoundtrackAudioGraph,
+  playSoundtrackAudio,
   setSoundtrackAudioLevel,
   type SoundtrackAudioGraph,
 } from './lib/soundtrackAudio';
@@ -365,7 +366,7 @@ export function App() {
         });
       }
 
-      el.play()
+      playSoundtrackAudio(el)
         .then(() => setAudioPlaying(true))
         .catch((error: unknown) => {
           console.error('Could not start the archive soundtrack.', error);

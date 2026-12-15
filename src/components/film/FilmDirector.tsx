@@ -14,6 +14,7 @@ import {
 } from '../../lib/motion';
 import {
   createSoundtrackAudioGraph,
+  playSoundtrackAudio,
   setSoundtrackAudioLevel,
   type SoundtrackAudioGraph,
 } from '../../lib/soundtrackAudio';
@@ -182,7 +183,7 @@ export function FilmDirector({
       });
     }
 
-    void audio.play().catch((error: unknown) => {
+    void playSoundtrackAudio(audio).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return;
       console.error('Could not start the soundtrack.', error);
       setAudioFailed(true);
