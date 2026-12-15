@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { getEffectiveMotion } from '../lib/motion';
+import { getEffectiveMotion, type GardenCanvasMode } from '../lib/motion';
 
 interface Particle {
   x: number;
@@ -10,13 +10,17 @@ interface Particle {
   rot: number;
   vRot: number;
   alpha: number;
-  kind: 'petal' | 'sparkle' | 'heart';
+  kind: 'petal' | 'sparkle' | 'heart' | 'mist';
   color: string;
   phase: number;
   depth: number;
   life: number;
   maxLife: number;
   isBurst: boolean;
+  // Tunnel polar coordinates
+  angle: number;
+  radius: number;
+  speedScale: number;
 }
 
 const PETAL_COLORS = ['#F7DDE5', '#F2B7C5', '#F5D0BB', '#E7DEF3', '#D98199'];
@@ -50,6 +54,8 @@ export function MemoryGardenCanvas() {
     let scrollBias = 0;
     let pointerX = -9999;
     let pointerY = -9999;
+    let mode: GardenCanvasMode = 'ambient';
+    let tunnelTime = 0;
     let isFinePointer = false;
     try {
       isFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
@@ -58,12 +64,14 @@ export function MemoryGardenCanvas() {
     }
 
     const particles: Particle[] = [];
+    const tunnelParticles: Particle[] = [];
 
     const seedAmbient = () => {
       particles.length = 0;
+      tunnelParticles.length = 0;
       const rand = createPrng(20261209);
       const isMobile = width < 768;
-      const count = isMobile ? 16 : 34;
+      const count = isMobile ? 18 : 38;
 
       for (let i = 0; i < count; i++) {
         const depth = 0.45 + rand() * 0.75;
@@ -88,6 +96,37 @@ export function MemoryGardenCanvas() {
           life: 0,
           maxLife: Infinity,
           isBurst: false,
+          angle: 0,
+          radius: 0,
+          speedScale: 1,
+        });
+      }
+
+      const tCount = isMobile ? 38 : 72;
+      for (let i = 0; i < tCount; i++) {
+        const kind: Particle['kind'] = i % 4 === 0 ? 'sparkle' : 'petal';
+        tunnelParticles.push({
+          x: width * 0.5,
+          y: height * 0.5,
+          vx: 0,
+          vy: 0,
+          size: kind === 'sparkle' ? 2.5 + rand() * 4 : 6 + rand() * 9,
+          rot: rand() * Math.PI * 2,
+          vRot: (rand() - 0.5) * 1.4,
+          alpha: 0.4 + rand() * 0.5,
+          kind,
+          color:
+            kind === 'sparkle'
+              ? SPARKLE_COLOR
+              : PETAL_COLORS[Math.floor(rand() * PETAL_COLORS.length)],
+          phase: rand() * Math.PI * 2,
+          depth: 0.4 + rand() * 0.8,
+          life: 0,
+          maxLife: Infinity,
+          isBurst: false,
+          angle: rand() * Math.PI * 2,
+          radius: 0.04 + rand() * 0.96,
+          speedScale: 0.55 + rand() * 0.7,
         });
       }
     };
@@ -167,13 +206,134 @@ export function MemoryGardenCanvas() {
       ctx.restore();
     };
 
+    const drawTunnelFrame = (dt: number) => {
+      tunnelTime += dt;
+      const cx = width * 0.5;
+      const cy = height * 0.48;
+      const maxR = Math.hypot(width, height) * 0.58;
+
+      // Soft warm pink-gold cosmic dream backdrop
+      const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR);
+      grad.addColorStop(0, 'rgba(255, 248, 232, 0.96)');
+      grad.addColorStop(0.16, 'rgba(249, 206, 222, 0.88)');
+      grad.addColorStop(0.46, 'rgba(176, 98, 126, 0.78)');
+      grad.addColorStop(1, 'rgba(54, 29, 40, 0.94)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Luminous spiral galaxy arcs swirling softly outward from portal center
+      ctx.save();
+      for (let arm = 0; arm < 5; arm++) {
+        const baseAngle = tunnelTime * 0.24 + (arm * Math.PI * 2) / 5;
+        ctx.beginPath();
+        for (let step = 0; step <= 26; step++) {
+          const t = step / 26;
+          const sr = t * maxR * 0.9;
+          const sa = baseAngle + t * 2.15;
+          const px = cx + Math.cos(sa) * sr;
+          const py = cy + Math.sin(sa) * sr * 0.84;
+          if (step === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = arm % 2 === 0 ? 'rgba(247, 233, 181, 0.28)' : 'rgba(247, 221, 229, 0.24)';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Subtle concentric spiral glow rings
+      for (let ring = 0; ring < 5; ring++) {
+        const prog = ((tunnelTime * 0.24 + ring * 0.2) % 1);
+        const r = prog * maxR * 0.95;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.strokeStyle = ring % 2 === 0 ? '#F7E9B5' : '#F7DDE5';
+        ctx.globalAlpha = (1 - prog) * 0.3;
+        ctx.lineWidth = 1.6 + prog * 2.2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const p of tunnelParticles) {
+        if (dt > 0) {
+          p.radius += dt * 0.28 * p.speedScale;
+          p.angle += dt * (0.42 - p.radius * 0.16) * p.speedScale;
+          p.rot += p.vRot * dt;
+          p.phase += dt * 2.2;
+          if (p.radius > 1.05) {
+            p.radius = 0.03;
+          }
+        }
+        const easedR = Math.pow(p.radius, 1.35) * maxR;
+        const drawP: Particle = {
+          ...p,
+          x: cx + Math.cos(p.angle) * easedR,
+          y: cy + Math.sin(p.angle) * easedR * 0.84,
+          size: p.size * (0.35 + p.radius * 1.15),
+        };
+        const edgeFade = p.radius < 0.1 ? p.radius / 0.1 : p.radius > 0.88 ? (1.05 - p.radius) / 0.17 : 1;
+        if (p.kind === 'sparkle') {
+          drawSparkle(drawP, Math.max(0, edgeFade));
+        } else {
+          drawPetal(drawP, Math.max(0, edgeFade));
+        }
+      }
+
+      // Render active interactive/emergence bursts over the tunnel vortex
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        if (!p.isBurst) continue;
+        if (dt > 0) {
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            particles.splice(i, 1);
+            continue;
+          }
+          p.vy += 20 * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vRot * dt;
+        }
+        const progress = p.life / p.maxLife;
+        const alphaScale = progress < 0.15 ? progress / 0.15 : 1 - (progress - 0.15) / 0.85;
+        if (p.kind === 'sparkle') drawSparkle(p, alphaScale);
+        else if (p.kind === 'heart') drawHeart(p, alphaScale);
+        else drawPetal(p, alphaScale);
+      }
+    };
+
     const drawFrame = (dt: number) => {
       ctx.clearRect(0, 0, width, height);
+      if (mode === 'tunnel') {
+        drawTunnelFrame(dt);
+        return;
+      }
+
       scrollBias *= Math.pow(0.9, dt * 60);
+      const speedMul =
+        mode === 'after-rain'
+          ? 1.18
+          : mode === 'sunset'
+            ? 0.72
+            : mode === 'darkroom'
+              ? 0.58
+              : 1;
 
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
-        let alphaScale = 1;
+        // Keep Act II dark cinema frames quiet and uncluttered (sparse blossoms only)
+        if (mode === 'darkroom' && !p.isBurst && i % 2 === 1 && p.kind !== 'sparkle') {
+          continue;
+        }
+        let alphaScale =
+          mode === 'after-rain'
+            ? 1.22
+            : mode === 'sunset'
+              ? 0.95
+              : mode === 'darkroom'
+                ? 0.52
+                : 1;
 
         if (dt > 0) {
           p.phase += dt * 1.4;
@@ -192,8 +352,8 @@ export function MemoryGardenCanvas() {
             p.rot += p.vRot * dt;
           } else {
             const swayX = Math.sin(p.phase) * 10 * p.depth;
-            p.x += (p.vx + swayX) * dt;
-            p.y += (p.vy - scrollBias * 18 * p.depth) * dt;
+            p.x += (p.vx + swayX) * dt * (mode === 'sunset' ? 0.75 : 1);
+            p.y += (p.vy * speedMul - scrollBias * 18 * p.depth) * dt;
             p.rot += p.vRot * dt;
 
             if (isFinePointer && pointerX > -999) {
@@ -251,6 +411,14 @@ export function MemoryGardenCanvas() {
       }
     };
 
+    const onMode = (ev: Event) => {
+      const custom = ev as CustomEvent<GardenCanvasMode>;
+      mode = custom.detail ?? 'ambient';
+      if (getEffectiveMotion() === 'reduce') {
+        drawFrame(0);
+      }
+    };
+
     const onBurst = (ev: Event) => {
       if (getEffectiveMotion() === 'reduce') return;
       const custom = ev as CustomEvent<{
@@ -291,6 +459,9 @@ export function MemoryGardenCanvas() {
           life: 0,
           maxLife: 1.45 + rand() * 0.7,
           isBurst: true,
+          angle: 0,
+          radius: 0,
+          speedScale: 1,
         });
       }
     };
@@ -323,6 +494,7 @@ export function MemoryGardenCanvas() {
 
     window.addEventListener('resize', resize);
     window.addEventListener('garden:motionchange', startOrSettle);
+    window.addEventListener('garden:mode', onMode);
     window.addEventListener('garden:burst', onBurst);
     window.addEventListener('garden:scroll', onScrollEvent);
     document.addEventListener('visibilitychange', onVisibility);
@@ -335,6 +507,7 @@ export function MemoryGardenCanvas() {
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
       window.removeEventListener('garden:motionchange', startOrSettle);
+      window.removeEventListener('garden:mode', onMode);
       window.removeEventListener('garden:burst', onBurst);
       window.removeEventListener('garden:scroll', onScrollEvent);
       document.removeEventListener('visibilitychange', onVisibility);

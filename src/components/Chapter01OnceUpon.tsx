@@ -12,7 +12,7 @@ interface Chapter01OnceUponProps {
 export function Chapter01OnceUpon({ onSelectMemory }: Chapter01OnceUponProps) {
   const chapter = storyConfig.chapters.ch01;
   const photos = getChapterMemories('early-days');
-  const [first, second, third] = photos;
+  const [first, ...rest] = photos;
 
   return (
     <section
@@ -69,8 +69,9 @@ export function Chapter01OnceUpon({ onSelectMemory }: Chapter01OnceUponProps) {
               Every frame holds its natural proportions so faces, laughter, and the warmth of the room remain untouched.
             </p>
           </div>
-          {second && <MemoryFrame memory={second} onSelect={onSelectMemory} />}
-          {third && <MemoryFrame memory={third} onSelect={onSelectMemory} />}
+          {rest.map((photo) => (
+            <MemoryFrame key={photo.id} memory={photo} onSelect={onSelectMemory} />
+          ))}
         </div>
       </div>
     </section>

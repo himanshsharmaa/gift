@@ -4,3 +4,4 @@ dist-ssr
 evidence
 .DS_Store
 *.local
+.local-private

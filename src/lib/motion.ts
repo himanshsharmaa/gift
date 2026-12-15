@@ -71,6 +71,13 @@ export function setMotionPreference(next: MotionState): MotionState {
   return state;
 }
 
+export type GardenCanvasMode = 'ambient' | 'after-rain' | 'sunset' | 'darkroom' | 'tunnel';
+
+export function setGardenMode(mode: GardenCanvasMode): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('garden:mode', { detail: mode }));
+}
+
 export function emitGardenBurst(
   xRatio: number,
   yRatio: number,

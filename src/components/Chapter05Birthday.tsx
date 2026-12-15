@@ -11,7 +11,7 @@ interface Chapter05BirthdayProps {
 
 export function Chapter05Birthday({ onSelectMemory }: Chapter05BirthdayProps) {
   const chapter = storyConfig.chapters.ch05;
-  const [portrait, keepsake] = getChapterMemories('birthday');
+  const [portrait, keepsake, ...extraPhotos] = getChapterMemories('birthday');
   const [wishMade, setWishMade] = useState(false);
 
   const handleWish = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -163,6 +163,13 @@ export function Chapter05Birthday({ onSelectMemory }: Chapter05BirthdayProps) {
           <div className="ch05-keepsake-photo">
             <MemoryFrame memory={keepsake} onSelect={onSelectMemory} />
           </div>
+        </div>
+      )}
+      {extraPhotos.length > 0 && (
+        <div className="ch05-extra-row">
+          {extraPhotos.map((m) => (
+            <MemoryFrame key={m.id} memory={m} onSelect={onSelectMemory} />
+          ))}
         </div>
       )}
     </section>

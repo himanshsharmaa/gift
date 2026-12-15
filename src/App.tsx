@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { HAS_ROMANTIC_AUDIO } from './data/audioFlag';
 import { storyConfig } from './data/storyConfig';
 import { memories, type Memory } from './data/memories';
 import {
   getEffectiveMotion,
   gsap,
+  registerCustomEases,
   ScrollTrigger,
   SplitText,
   scrollToTarget,
   setMotionPreference,
   setupMatchMediaLifecycle,
+  syncMotionAttribute,
   type MotionState,
 } from './lib/motion';
 import { MemoryGardenCanvas } from './components/MemoryGardenCanvas';
@@ -23,9 +26,10 @@ import { Chapter06LastBirthday } from './components/Chapter06LastBirthday';
 import { Chapter07Letter } from './components/Chapter07Letter';
 import { Chapter08Epilogue } from './components/Chapter08Epilogue';
 import { MemoryLightbox } from './components/MemoryLightbox';
+import { FilmDirector } from './components/film/FilmDirector';
 
 const NAV_ITEMS: ChapterNavItem[] = [
-  { id: 'chapter-00', numeral: '00', label: 'Cover' },
+  { id: 'chapter-00', numeral: '00', label: 'Opening' },
   { id: 'chapter-01', numeral: '01', label: 'Once Upon a Time' },
   { id: 'chapter-02', numeral: '02', label: 'The Little Things' },
   { id: 'chapter-03', numeral: '03', label: 'Our Little World' },
@@ -36,29 +40,56 @@ const NAV_ITEMS: ChapterNavItem[] = [
   { id: 'chapter-08', numeral: '08', label: 'Epilogue' },
 ];
 
+type ExperienceMode = 'ssr-initial' | 'cinema' | 'archive';
+
 export function App() {
   const [motionState, setMotionState] = useState<MotionState>(() =>
     typeof window !== 'undefined' ? getEffectiveMotion() : 'full'
   );
+  // Matches SSR initial HTML (`ssr-initial`) cleanly, then promotes into `cinema` or `archive` on mount
+  const [experienceMode, setExperienceMode] = useState<ExperienceMode>('ssr-initial');
   const [activeChapter, setActiveChapter] = useState('chapter-00');
   const [lightboxMemory, setLightboxMemory] = useState<Memory | null>(null);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  const hasAudio = Boolean(storyConfig.audio.enabled && storyConfig.audio.src.trim());
+  const hasArchiveAudio = Boolean(
+    HAS_ROMANTIC_AUDIO && storyConfig.audio.enabled && storyConfig.audio.src.trim()
+  );
 
+  // Sync hydration, motion attribute, and pick initial interactive experience mode cleanly
   useEffect(() => {
     document.documentElement.classList.add('js-hydrated');
+    registerCustomEases();
+    syncMotionAttribute(false);
+
     const sync = () => setMotionState(getEffectiveMotion());
+    const osQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onOsChange = () => syncMotionAttribute(true);
+
     window.addEventListener('garden:motionchange', sync);
+    osQuery.addEventListener('change', onOsChange);
+
+    const raf = window.requestAnimationFrame(() => {
+      const hash = window.location.hash;
+      const params = new URLSearchParams(window.location.search);
+      const wantsArchive =
+        params.get('view') === 'archive' ||
+        Boolean(hash && hash !== '#chapter-00' && hash !== '#main');
+      setExperienceMode(wantsArchive ? 'archive' : 'cinema');
+    });
+
     return () => {
+      window.cancelAnimationFrame(raf);
       window.removeEventListener('garden:motionchange', sync);
+      osQuery.removeEventListener('change', onOsChange);
     };
   }, []);
 
+  // Archive audio tab-visibility safeguard
   useEffect(() => {
-    if (!hasAudio) return;
+    if (!hasArchiveAudio || experienceMode !== 'archive') return;
     const onHidden = () => {
       if (document.hidden && audioRef.current && !audioRef.current.paused) {
         audioRef.current.pause();
@@ -67,9 +98,12 @@ export function App() {
     };
     document.addEventListener('visibilitychange', onHidden);
     return () => document.removeEventListener('visibilitychange', onHidden);
-  }, [hasAudio]);
+  }, [hasArchiveAudio, experienceMode]);
 
+  // Archive mode GSAP + ScrollTrigger + Lenis lifecycle (only runs when Archive view is active)
   useEffect(() => {
+    if (experienceMode !== 'archive') return;
+
     const sections = Array.from(document.querySelectorAll<HTMLElement>('[data-chapter]'));
     const observer = new IntersectionObserver(
       (entries) => {
@@ -86,71 +120,9 @@ export function App() {
 
     const cleanupMotion = setupMatchMediaLifecycle(() => {
       const root = document.documentElement;
-      const heading = document.querySelector<HTMLElement>('[data-intro]');
-      const items = gsap.utils.toArray<HTMLElement>('[data-intro-item]');
-      const media = gsap.utils.toArray<HTMLElement>('[data-intro-media]');
-      const hasDeadline = [heading, ...items, ...media]
-        .filter((el): el is HTMLElement => Boolean(el))
-        .some((el) =>
-          el
-            .getAnimations()
-            .some(
-              (a) =>
-                'animationName' in a &&
-                typeof a.animationName === 'string' &&
-                a.animationName.startsWith('intro-deadline') &&
-                a.playState !== 'finished'
-            )
-        );
+      root.setAttribute('data-intro-owned', '');
 
-      const introTweens: gsap.core.Animation[] = [];
-      if (!root.hasAttribute('data-intro-owned') && hasDeadline && performance.now() <= 1000) {
-        const shifts = items.map((el) => parseFloat(getComputedStyle(el).translate.split(' ')[1]) || 0);
-        const scales = media.map((el) => parseFloat(getComputedStyle(el).scale) || 1);
-        root.setAttribute('data-intro-owned', '');
-
-        if (heading) {
-          introTweens.push(
-            gsap.fromTo(
-              heading,
-              { y: 12, clipPath: 'inset(0% 0% 18% 0%)' },
-              {
-                y: 0,
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.65,
-                ease: 'gardenReveal',
-                clearProps: 'transform,clipPath',
-              }
-            )
-          );
-        }
-        if (items.length) {
-          introTweens.push(
-            gsap.from(items, {
-              y: (i) => shifts[i],
-              duration: 0.55,
-              ease: 'gardenEnter',
-              delay: 0.15,
-              stagger: 0.05,
-              clearProps: 'transform,translate,rotate,scale',
-            })
-          );
-        }
-        if (media.length) {
-          introTweens.push(
-            gsap.from(media, {
-              scale: (i) => scales[i],
-              duration: 0.85,
-              ease: 'gardenReveal',
-              clearProps: 'transform,translate,rotate,scale',
-            })
-          );
-        }
-      } else {
-        root.setAttribute('data-intro-owned', '');
-      }
-
-      // 1. Desktop-only sticky horizontal film strip (zero layout shift!)
+      // 1. Desktop-only sticky horizontal film strip (zero layout shift)
       const pinCleanups: Array<() => void> = [];
       const isDesktopPin = window.matchMedia('(min-width: 64em)').matches;
       if (isDesktopPin) {
@@ -232,43 +204,7 @@ export function App() {
       root.classList.add('ground-live');
       paintGround();
 
-      // 3. Subtle magnetic label drift inside stationary CTA boxes on pointer-fine desktop
-      const magnetCleanup: Array<() => void> = [];
-      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-        gsap.utils.toArray<HTMLElement>('[data-magnetic]').forEach((btn) => {
-          const label = btn.querySelector<HTMLElement>('[data-magnetic-label]');
-          if (!label) return;
-          const xTo = gsap.quickTo(label, 'x', { duration: 0.4, ease: 'power3.out' });
-          const yTo = gsap.quickTo(label, 'y', { duration: 0.4, ease: 'power3.out' });
-          let rect: DOMRect | null = null;
-          const onEnter = () => {
-            rect = btn.getBoundingClientRect();
-          };
-          const onMove = (e: PointerEvent) => {
-            const r = rect ?? btn.getBoundingClientRect();
-            const dx = gsap.utils.clamp(-1, 1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2));
-            const dy = gsap.utils.clamp(-1, 1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2));
-            xTo(dx * 5);
-            yTo(dy * 2.5);
-          };
-          const onLeave = () => {
-            rect = null;
-            xTo(0);
-            yTo(0);
-          };
-          btn.addEventListener('pointerenter', onEnter);
-          btn.addEventListener('pointermove', onMove);
-          btn.addEventListener('pointerleave', onLeave);
-          magnetCleanup.push(() => {
-            btn.removeEventListener('pointerenter', onEnter);
-            btn.removeEventListener('pointermove', onMove);
-            btn.removeEventListener('pointerleave', onLeave);
-            gsap.set(label, { clearProps: 'transform' });
-          });
-        });
-      }
-
-      // 4. Lazy-armed below-the-fold reveals (never starts hidden at opacity 0)
+      // 3. Below-the-fold reveals
       gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
         if (el.closest('[data-pin], [data-intro]')) return;
         if (el.getBoundingClientRect().top < window.innerHeight) return;
@@ -326,7 +262,7 @@ export function App() {
         });
       });
 
-      // 5. Scroll-scrubbed flower blooms & campus SVG path drawing (naturally reversible!)
+      // 4. Botanical flower blooms & path drawing
       gsap.utils.toArray<HTMLElement>('[data-bloom-scroll]').forEach((slot) => {
         const petals = slot.querySelectorAll('[data-petal]');
         if (!petals.length) return;
@@ -369,8 +305,6 @@ export function App() {
       ScrollTrigger.sort();
 
       return () => {
-        introTweens.forEach((t) => t.kill());
-        magnetCleanup.forEach((fn) => fn());
         pinCleanups.forEach((fn) => fn());
         root.classList.remove('ground-live');
         root.style.removeProperty('--bg');
@@ -381,7 +315,7 @@ export function App() {
       observer.disconnect();
       cleanupMotion();
     };
-  }, []);
+  }, [experienceMode]);
 
   const openMemory = (memory: Memory, triggerEl: HTMLElement) => {
     lastTriggerRef.current = triggerEl;
@@ -395,7 +329,7 @@ export function App() {
     });
   };
 
-  const toggleAudio = () => {
+  const toggleArchiveAudio = () => {
     const el = audioRef.current;
     if (!el) return;
     if (el.paused) {
@@ -406,12 +340,24 @@ export function App() {
     }
   };
 
+  const switchToArchive = () => {
+    setExperienceMode('archive');
+    requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    });
+  };
+
+  const switchToCinema = () => {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    setExperienceMode('cinema');
+  };
+
   return (
     <div className="doc-root">
       <div className="paper-substrate" aria-hidden="true" />
       <MemoryGardenCanvas />
 
-      {hasAudio && (
+      {hasArchiveAudio && experienceMode === 'archive' && (
         <audio ref={audioRef} src={storyConfig.audio.src} preload="none" loop />
       )}
 
@@ -425,36 +371,56 @@ export function App() {
           main?.focus({ preventScroll: true });
         }}
       >
-        Skip to story
+        Skip to film
       </a>
 
-      <ChapterNav
-        items={NAV_ITEMS}
-        activeId={activeChapter}
-        motionState={motionState}
-        onToggleMotion={() =>
-          setMotionPreference(motionState === 'reduce' ? 'full' : 'reduce')
-        }
-        onNavigate={(id) => scrollToTarget(`#${id}`)}
-        audioEnabled={hasAudio}
-        audioPlaying={audioPlaying}
-        onToggleAudio={toggleAudio}
-      />
-
-      <main id="main" className="doc-shell">
-        <Chapter00Cover onBeginStory={() => scrollToTarget('#chapter-01')} />
-        <Chapter01OnceUpon onSelectMemory={openMemory} />
-        <Chapter02LittleThings onSelectMemory={openMemory} />
-        <Chapter03OurWorld onSelectMemory={openMemory} />
-        <Chapter04DaysWeKeep onSelectMemory={openMemory} />
-        <Chapter05Birthday onSelectMemory={openMemory} />
-        <Chapter06LastBirthday onSelectMemory={openMemory} />
-        <Chapter07Letter />
-        <Chapter08Epilogue
-          onSelectMemory={openMemory}
-          onReplay={() => scrollToTarget('#chapter-00')}
+      {experienceMode !== 'cinema' && (
+        <ChapterNav
+          items={NAV_ITEMS}
+          activeId={activeChapter}
+          motionState={motionState}
+          onToggleMotion={() =>
+            setMotionPreference(motionState === 'reduce' ? 'full' : 'reduce')
+          }
+          onNavigate={(id) => scrollToTarget(`#${id}`)}
+          audioEnabled={hasArchiveAudio}
+          audioPlaying={audioPlaying}
+          onToggleAudio={toggleArchiveAudio}
+          onReturnToFilm={experienceMode === 'archive' ? switchToCinema : undefined}
         />
-      </main>
+      )}
+
+      {experienceMode === 'cinema' ? (
+        <main id="main" className="doc-shell">
+          <FilmDirector
+            motionState={motionState}
+            lightboxOpen={Boolean(lightboxMemory)}
+            onToggleMotion={() =>
+              setMotionPreference(motionState === 'reduce' ? 'full' : 'reduce')
+            }
+            onSelectMemory={openMemory}
+            onOpenArchive={switchToArchive}
+          />
+        </main>
+      ) : (
+        <main id="main" className="doc-shell archive-mode">
+          <Chapter00Cover
+            onBeginStory={() => scrollToTarget('#chapter-01')}
+            onStartCinema={switchToCinema}
+          />
+          <Chapter01OnceUpon onSelectMemory={openMemory} />
+          <Chapter02LittleThings onSelectMemory={openMemory} />
+          <Chapter03OurWorld onSelectMemory={openMemory} />
+          <Chapter04DaysWeKeep onSelectMemory={openMemory} />
+          <Chapter05Birthday onSelectMemory={openMemory} />
+          <Chapter06LastBirthday onSelectMemory={openMemory} />
+          <Chapter07Letter />
+          <Chapter08Epilogue
+            onSelectMemory={openMemory}
+            onReplay={switchToCinema}
+          />
+        </main>
+      )}
 
       <MemoryLightbox
         memory={lightboxMemory}

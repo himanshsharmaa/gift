@@ -12,7 +12,11 @@ interface Chapter04DaysWeKeepProps {
 export function Chapter04DaysWeKeep({ onSelectMemory }: Chapter04DaysWeKeepProps) {
   const chapter = storyConfig.chapters.ch04;
   const photos = getChapterMemories('favourite-moments');
-  const [panorama, diptychLeft, diptychRight, strip1, strip2, strip3, stillFrame] = photos;
+  const [panorama, diptychLeft, diptychRight, ...rest] = photos;
+  const stillFrame = rest.length > 0 ? rest[rest.length - 1] : undefined;
+  const middle = rest.length > 1 ? rest.slice(0, -1) : [];
+  const stripPhotos = middle.slice(0, 6);
+  const extraGallery = middle.slice(6);
 
   return (
     <section
@@ -80,17 +84,25 @@ export function Chapter04DaysWeKeep({ onSelectMemory }: Chapter04DaysWeKeepProps
             <h3 className="display-title" style={{ fontSize: 'var(--step-h3)' }}>
               Contact Sheet · Reel 04
             </h3>
-            <span className="hand-note">Three prints side by side</span>
+            <span className="hand-note">{stripPhotos.length} prints on the roll</span>
           </div>
           <div className="ch04-strip-track" data-pin-track>
-            {[strip1, strip2, strip3].filter(Boolean).map((m) => (
+            {stripPhotos.map((m) => (
               <div key={m.id} data-pin-panel>
-                <MemoryFrame memory={m} onSelect={onSelectMemory} />
+                <MemoryFrame memory={m} eager onSelect={onSelectMemory} />
               </div>
             ))}
           </div>
         </div>
       </div>
+
+      {extraGallery.length > 0 && (
+        <div className="ch04-gallery-grid">
+          {extraGallery.map((m) => (
+            <MemoryFrame key={m.id} memory={m} onSelect={onSelectMemory} />
+          ))}
+        </div>
+      )}
 
       {stillFrame && (
         <div className="ch04-still-finale">
