@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HAS_ROMANTIC_AUDIO } from '../../data/audioFlag';
 import type { Memory } from '../../data/memories';
 import { storyConfig } from '../../data/storyConfig';
 import { FilmClock } from '../../lib/filmClock';
@@ -13,6 +12,11 @@ import {
   setGardenMode,
   type MotionState,
 } from '../../lib/motion';
+import {
+  createSoundtrackAudioGraph,
+  setSoundtrackAudioLevel,
+  type SoundtrackAudioGraph,
+} from '../../lib/soundtrackAudio';
 import { BlackoutCurtain } from './BlackoutCurtain';
 import { EndingAct } from './EndingAct';
 import { FilmControls, type FilmPace } from './FilmControls';
@@ -48,21 +52,21 @@ export function FilmDirector({
   // Soundtrack audio state — zero auto-play prior to interaction, silent-safe fallback
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
-  const [soundVolume, setSoundVolume] = useState(0.55);
+  const [soundVolume, setSoundVolume] = useState(0.8);
   const [audioFailed, setAudioFailed] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<FilmClock | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioGraphRef = useRef<SoundtrackAudioGraph | null>(null);
   const lastWheelNavRef = useRef(0);
+  const wheelAccumulatorRef = useRef(0);
+  const wheelResetTimerRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   const scene = THREE_ACT_SCENES[sceneIndex] ?? THREE_ACT_SCENES[0];
-  const hasConfiguredAudio = Boolean(
-    HAS_ROMANTIC_AUDIO && storyConfig.audio.enabled && storyConfig.audio.src.trim()
-  );
-  const soundAvailable = hasConfiguredAudio && !audioFailed;
+  const soundAvailable = !audioFailed;
 
   const paceMultiplier = PACE_MULTIPLIER[pace];
   const effectiveDurationSec =
@@ -141,58 +145,82 @@ export function FilmDirector({
     }
   }, [sceneIndex, scene.isFinale, hasStarted, isPaused, lightboxOpen, effectiveDurationSec]);
 
-  // Audio playback & tab-visibility coordination
+  useEffect(() => () => {
+    audioRef.current?.pause();
+    const graph = audioGraphRef.current;
+    if (graph) {
+      void graph.context.close().catch((error: unknown) => {
+        console.error('Could not close the soundtrack audio context.', error);
+      });
+    }
+  }, []);
+
+  const startSoundtrack = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) {
+      console.error('The soundtrack audio element is unavailable.');
+      setAudioFailed(true);
+      return;
+    }
+
+    let graph = audioGraphRef.current;
+    if (!graph) {
+      try {
+        graph = createSoundtrackAudioGraph(audio, soundVolume, soundMuted);
+        audioGraphRef.current = graph;
+      } catch (error: unknown) {
+        console.error('Could not prepare amplified soundtrack playback.', error);
+      }
+    }
+
+    setSoundtrackAudioLevel(audio, graph, soundVolume, soundMuted);
+    if (graph) {
+      void graph.context.resume().catch((error: unknown) => {
+        console.error('Could not resume the soundtrack audio context.', error);
+        setAudioFailed(true);
+        setSoundEnabled(false);
+      });
+    }
+
+    void audio.play().catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      console.error('Could not start the soundtrack.', error);
+      setAudioFailed(true);
+      setSoundEnabled(false);
+    });
+  }, [soundMuted, soundVolume]);
+
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !soundAvailable) return;
+    if (!audio) return;
 
-    audio.volume = soundMuted ? 0 : soundVolume;
-    audio.muted = soundMuted;
+    setSoundtrackAudioLevel(audio, audioGraphRef.current, soundVolume, soundMuted);
 
-    if (soundEnabled && hasStarted && !isPaused && !document.hidden) {
-      audio.play().catch(() => {
-        // Fallback silently if browser policy or missing stream interrupts
-      });
-    } else {
+    if (!soundEnabled || !hasStarted || isPaused || audioFailed) {
       audio.pause();
     }
-  }, [soundEnabled, soundMuted, soundVolume, soundAvailable, hasStarted, isPaused]);
-
-  useEffect(() => {
-    const audioEl = audioRef.current;
-    const onVis = () => {
-      const activeAudio = audioRef.current ?? audioEl;
-      if (document.hidden) {
-        activeAudio?.pause();
-      } else if (activeAudio && soundAvailable && soundEnabled && !soundMuted && hasStarted && !isPaused) {
-        activeAudio.play().catch(() => {});
-      }
-    };
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      document.removeEventListener('visibilitychange', onVis);
-      if (audioEl) {
-        audioEl.pause();
-        audioEl.currentTime = 0;
-      }
-    };
-  }, [soundAvailable, soundEnabled, soundMuted, hasStarted, isPaused]);
+  }, [soundEnabled, soundMuted, soundVolume, audioFailed, hasStarted, isPaused]);
 
   const handleStartFilm = useCallback(() => {
     setHasStarted(true);
     setIsPaused(false);
     setSceneIndex(0);
-  }, []);
+    setSoundEnabled(true);
+    startSoundtrack();
+  }, [startSoundtrack]);
 
   const handleSkipIntro = useCallback(() => {
     setHasStarted(true);
     setIsPaused(false);
     setSceneIndex(sceneIndexById('fade-to-memories'));
-  }, []);
+    setSoundEnabled(true);
+    startSoundtrack();
+  }, [startSoundtrack]);
 
   const stepSceneManual = useCallback((delta: number) => {
     setHasStarted(true);
     setIsPaused(true); // Per brief: manual selection pauses autoplay until resumed
+    audioRef.current?.pause();
     setSceneIndex((prev) =>
       Math.max(0, Math.min(FILM_SCENE_COUNT - 1, prev + delta))
     );
@@ -202,29 +230,54 @@ export function FilmDirector({
     const targetIdx = sceneIndexById(id);
     setHasStarted(targetIdx > 0);
     setIsPaused(targetIdx > 0 && targetIdx < FILM_SCENE_COUNT - 1);
+    if (targetIdx === 0 || targetIdx < FILM_SCENE_COUNT - 1) {
+      audioRef.current?.pause();
+    } else if (soundEnabled) {
+      startSoundtrack();
+    }
     setSceneIndex(targetIdx);
-  }, []);
+  }, [soundEnabled, startSoundtrack]);
 
   const handleReplayFilm = useCallback(() => {
     clockRef.current?.stop();
-    if (audioRef.current) {
-      audioRef.current.currentTime = 0;
-    }
     setSceneIndex(0);
     setIsPaused(false);
     setHasStarted(true);
-  }, []);
+    if (soundEnabled) startSoundtrack();
+  }, [soundEnabled, startSoundtrack]);
 
   const handleViewMemories = useCallback(() => {
     setHasStarted(true);
     setIsPaused(true);
     setSceneIndex(sceneIndexById('mem-01-beginning'));
+    audioRef.current?.pause();
   }, []);
+
+  const handleToggleSound = useCallback(() => {
+    const nextEnabled = !soundEnabled;
+    setSoundEnabled(nextEnabled);
+    if (nextEnabled && hasStarted && !isPaused) startSoundtrack();
+    else if (!nextEnabled) audioRef.current?.pause();
+  }, [soundEnabled, hasStarted, isPaused, startSoundtrack]);
+
+  const handleToggleMute = useCallback(() => {
+    const nextMuted = !soundMuted;
+    setSoundMuted(nextMuted);
+    if (audioRef.current) {
+      setSoundtrackAudioLevel(audioRef.current, audioGraphRef.current, soundVolume, nextMuted);
+    }
+  }, [soundMuted, soundVolume]);
 
   const handleTogglePause = useCallback(() => {
     if (!hasStarted) return;
-    setIsPaused((p) => !p);
-  }, [hasStarted]);
+    if (isPaused) {
+      setIsPaused(false);
+      if (soundEnabled) startSoundtrack();
+    } else {
+      setIsPaused(true);
+      audioRef.current?.pause();
+    }
+  }, [hasStarted, isPaused, soundEnabled, startSoundtrack]);
 
   const handleCyclePace = useCallback(() => {
     setPace((p) => (p === 'normal' ? 'slow' : p === 'slow' ? 'brisk' : 'normal'));
@@ -240,13 +293,30 @@ export function FilmDirector({
       const target = e.target as HTMLElement | null;
       if (target?.closest('.ending-letter-sheet, .film-popover')) return;
 
-      const mag = Math.max(Math.abs(e.deltaY), Math.abs(e.deltaX));
-      if (mag < 26) return;
+      e.preventDefault();
+      const rawDelta = e.deltaY || e.deltaX;
+      const delta = e.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? rawDelta * 16
+        : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? rawDelta * window.innerHeight
+          : rawDelta;
+      wheelAccumulatorRef.current += Math.max(-100, Math.min(100, delta));
+
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+      }
+      wheelResetTimerRef.current = window.setTimeout(() => {
+        wheelAccumulatorRef.current = 0;
+        wheelResetTimerRef.current = null;
+      }, 320);
+
+      if (Math.abs(wheelAccumulatorRef.current) < 70) return;
 
       const now = performance.now();
-      if (now - lastWheelNavRef.current < 720) return;
+      if (now - lastWheelNavRef.current < 560) return;
 
-      const forward = e.deltaY > 0 || e.deltaX > 0;
+      const forward = wheelAccumulatorRef.current > 0;
+      wheelAccumulatorRef.current = 0;
       if (forward && sceneIndex < FILM_SCENE_COUNT - 1) {
         lastWheelNavRef.current = now;
         stepSceneManual(1);
@@ -275,11 +345,16 @@ export function FilmDirector({
       }
     };
 
-    el.addEventListener('wheel', onWheel, { passive: true });
+    el.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('keydown', onKeyDown);
     return () => {
       el.removeEventListener('wheel', onWheel);
       window.removeEventListener('keydown', onKeyDown);
+      if (wheelResetTimerRef.current !== null) {
+        window.clearTimeout(wheelResetTimerRef.current);
+        wheelResetTimerRef.current = null;
+      }
+      wheelAccumulatorRef.current = 0;
     };
   }, [lightboxOpen, sceneIndex, hasStarted, stepSceneManual, handleTogglePause]);
 
@@ -316,16 +391,21 @@ export function FilmDirector({
         }
       }}
     >
-      {/* Continuous Soundtrack Audio (attached ONLY after visitor turns sound ON) */}
-      {soundEnabled && soundAvailable && (
-        <audio
-          ref={audioRef}
-          src={storyConfig.audio.src}
-          preload="none"
-          loop
-          onError={() => setAudioFailed(true)}
-        />
-      )}
+      <audio
+        ref={audioRef}
+        src={storyConfig.audio.src}
+        preload="none"
+        loop
+        data-testid="film-bgm"
+        className="sr-only"
+        aria-hidden="true"
+        tabIndex={-1}
+        onError={(event) => {
+          console.error('Could not load the soundtrack.', event.currentTarget.error);
+          setAudioFailed(true);
+          setSoundEnabled(false);
+        }}
+      />
 
       {/* Visually hidden live announcer */}
       <div className="sr-only" aria-live="polite">
@@ -394,11 +474,19 @@ export function FilmDirector({
         onJumpScene={handleJumpScene}
         onCyclePace={handleCyclePace}
         onToggleMotion={onToggleMotion}
-        onToggleSound={() => setSoundEnabled((s) => !s)}
-        onToggleMute={() => setSoundMuted((m) => !m)}
+        onToggleSound={handleToggleSound}
+        onToggleMute={handleToggleMute}
         onVolumeChange={(v) => {
           setSoundVolume(v);
-          if (v > 0 && soundMuted) setSoundMuted(false);
+          if (audioRef.current) {
+            setSoundtrackAudioLevel(audioRef.current, audioGraphRef.current, v, soundMuted);
+          }
+          if (v > 0 && soundMuted) {
+            setSoundMuted(false);
+            if (audioRef.current) {
+              setSoundtrackAudioLevel(audioRef.current, audioGraphRef.current, v, false);
+            }
+          }
         }}
         onOpenArchive={onOpenArchive}
       />

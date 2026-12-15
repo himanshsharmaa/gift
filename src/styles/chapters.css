@@ -191,22 +191,6 @@
   border-radius: 12px;
 }
 
-.ch03-stop-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: var(--step-meta);
-  font-weight: 600;
-  color: var(--accent-sage-ink);
-}
-
-.ch03-stop-title {
-  font-family: var(--font-display);
-  font-size: var(--step-h3);
-  color: var(--fg-deep);
-  line-height: 1.15;
-}
-
 @media (max-width: 58em) {
   .ch03-stops-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -662,6 +646,12 @@
   gap: 0.75rem;
   font-size: var(--step-meta);
   color: var(--fg-muted);
+}
+
+.music-attribution {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 
 @media (max-width: 54em) {

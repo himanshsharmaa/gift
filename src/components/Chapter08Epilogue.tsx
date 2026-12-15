@@ -94,6 +94,22 @@ export function Chapter08Epilogue({
         <span>
           {storyConfig.filmTitle} · For {storyConfig.recipientName}, made by {storyConfig.creatorName}
         </span>
+        <a
+          href={storyConfig.audio.sourceUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="music-attribution"
+        >
+          “{storyConfig.audio.title}” by {storyConfig.audio.artist} · {storyConfig.audio.license}
+        </a>
+        <a
+          href={storyConfig.audio.youtubeUrl}
+          target="_blank"
+          rel="noreferrer"
+          className="music-attribution"
+        >
+          Listen on YouTube
+        </a>
         <span className="hand-note">A Garden of Little Memories</span>
       </div>
     </footer>

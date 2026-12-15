@@ -203,21 +203,14 @@ export function MemoryAct({
               </div>
             </div>
             <div className="cinema-collage-grid">
-              {m1 && (
-                <div className="cinema-collage-a">
-                  <MemoryFrame memory={m1} eager onSelect={handleOpenPhoto} />
+              {sceneMemories.map((memory, index) => (
+                <div
+                  key={memory.id}
+                  className={`cinema-collage-card cinema-collage-card--${index % 3}`}
+                >
+                  <MemoryFrame memory={memory} eager onSelect={handleOpenPhoto} />
                 </div>
-              )}
-              {m2 && (
-                <div className="cinema-collage-b">
-                  <MemoryFrame memory={m2} eager onSelect={handleOpenPhoto} />
-                </div>
-              )}
-              {m3 && (
-                <div className="cinema-collage-c">
-                  <MemoryFrame memory={m3} eager onSelect={handleOpenPhoto} />
-                </div>
-              )}
+              ))}
             </div>
           </div>
         );
@@ -236,7 +229,6 @@ export function MemoryAct({
                 const photo = sceneMemories[idx];
                 return (
                   <div key={stop.id} className="cinema-world-stop">
-                    <span className="cinema-stop-tag">✿ {stop.label} · {stop.placeName}</span>
                     {photo && <MemoryFrame memory={photo} eager onSelect={handleOpenPhoto} />}
                   </div>
                 );

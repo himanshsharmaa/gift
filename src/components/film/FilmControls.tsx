@@ -6,6 +6,7 @@ import {
   type FilmScene,
 } from '../../lib/filmScenes';
 import type { MotionState } from '../../lib/motion';
+import { storyConfig } from '../../data/storyConfig';
 
 export type FilmPace = 'slow' | 'normal' | 'brisk';
 
@@ -223,13 +224,21 @@ export function FilmControls({
                   </label>
                 )}
 
-                {!soundAvailable && (
-                  <p className="film-audio-hint">
-                    Place <code>romantic-cinematic.mp3</code> in{' '}
-                    <code>public/audio/</code> for continuous orchestral audio. Silent
-                    screening stays active meanwhile.
-                  </p>
-                )}
+                <p className="film-audio-hint">
+                  {soundAvailable
+                    ? (
+                      <>
+                        Music: <a href={storyConfig.audio.sourceUrl} target="_blank" rel="noreferrer">
+                          “{storyConfig.audio.title}” by {storyConfig.audio.artist}
+                        </a>{' '}
+                        ({storyConfig.audio.license}).{' '}
+                        <a href={storyConfig.audio.youtubeUrl} target="_blank" rel="noreferrer">
+                          Listen on YouTube
+                        </a>
+                      </>
+                    )
+                    : 'The soundtrack could not be played in this browser. You can still enjoy the film silently.'}
+                </p>
               </div>
             )}
           </div>

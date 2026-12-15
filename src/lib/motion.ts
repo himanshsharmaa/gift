@@ -149,8 +149,9 @@ export function registerCustomEases(): void {
 export function startSmoothScroll(): () => void {
   if (activeLenis) return () => {};
   const lenis = new Lenis({
-    lerp: 0.1,
+    lerp: 0.075,
     smoothWheel: true,
+    wheelMultiplier: 0.9,
     syncTouch: false,
     anchors: true,
     stopInertiaOnNavigate: true,

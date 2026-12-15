@@ -27,6 +27,11 @@ import { Chapter07Letter } from './components/Chapter07Letter';
 import { Chapter08Epilogue } from './components/Chapter08Epilogue';
 import { MemoryLightbox } from './components/MemoryLightbox';
 import { FilmDirector } from './components/film/FilmDirector';
+import {
+  createSoundtrackAudioGraph,
+  setSoundtrackAudioLevel,
+  type SoundtrackAudioGraph,
+} from './lib/soundtrackAudio';
 
 const NAV_ITEMS: ChapterNavItem[] = [
   { id: 'chapter-00', numeral: '00', label: 'Opening' },
@@ -53,6 +58,7 @@ export function App() {
   const [audioPlaying, setAudioPlaying] = useState(false);
   const lastTriggerRef = useRef<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioGraphRef = useRef<SoundtrackAudioGraph | null>(null);
 
   const hasArchiveAudio = Boolean(
     HAS_ROMANTIC_AUDIO && storyConfig.audio.enabled && storyConfig.audio.src.trim()
@@ -87,18 +93,27 @@ export function App() {
     };
   }, []);
 
-  // Archive audio tab-visibility safeguard
   useEffect(() => {
-    if (!hasArchiveAudio || experienceMode !== 'archive') return;
-    const onHidden = () => {
-      if (document.hidden && audioRef.current && !audioRef.current.paused) {
-        audioRef.current.pause();
-        setAudioPlaying(false);
-      }
-    };
-    document.addEventListener('visibilitychange', onHidden);
-    return () => document.removeEventListener('visibilitychange', onHidden);
-  }, [hasArchiveAudio, experienceMode]);
+    if (experienceMode === 'archive') return;
+
+    const graph = audioGraphRef.current;
+    if (!graph) return;
+    audioGraphRef.current = null;
+    void graph.context.close().catch((error: unknown) => {
+      console.error('Could not close the archive soundtrack audio context.', error);
+    });
+  }, [experienceMode]);
+
+  useEffect(() => {
+    if (experienceMode === 'archive') return;
+
+    const graph = audioGraphRef.current;
+    if (!graph) return;
+    audioGraphRef.current = null;
+    void graph.context.close().catch((error: unknown) => {
+      console.error('Could not close the archive soundtrack audio context.', error);
+    });
+  }, [experienceMode]);
 
   // Archive mode GSAP + ScrollTrigger + Lenis lifecycle (only runs when Archive view is active)
   useEffect(() => {
@@ -333,7 +348,29 @@ export function App() {
     const el = audioRef.current;
     if (!el) return;
     if (el.paused) {
-      el.play().then(() => setAudioPlaying(true)).catch(() => setAudioPlaying(false));
+      let graph = audioGraphRef.current;
+      if (!graph) {
+        try {
+          graph = createSoundtrackAudioGraph(el, 0.8, false);
+          audioGraphRef.current = graph;
+        } catch (error: unknown) {
+          console.error('Could not prepare amplified archive soundtrack playback.', error);
+        }
+      }
+
+      setSoundtrackAudioLevel(el, graph, 0.8, false);
+      if (graph) {
+        void graph.context.resume().catch((error: unknown) => {
+          console.error('Could not resume the archive soundtrack audio context.', error);
+        });
+      }
+
+      el.play()
+        .then(() => setAudioPlaying(true))
+        .catch((error: unknown) => {
+          console.error('Could not start the archive soundtrack.', error);
+          setAudioPlaying(false);
+        });
     } else {
       el.pause();
       setAudioPlaying(false);

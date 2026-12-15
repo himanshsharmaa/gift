@@ -18,6 +18,7 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
 };
 
 const server = http.createServer((req, res) => {
@@ -139,8 +140,49 @@ try {
     await page.keyboard.press('Escape');
 
     // Start Act I opening sequence and let it run continuously through leaf, silhouette, eyelid closure, fade 1, tunnel & mem-01
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    });
     await page.click('.opening-title-card button.btn-cinema-start');
     await page.waitForTimeout(6600);
+    await page.waitForFunction(
+      () => {
+        const audio = document.querySelector('[data-testid="film-bgm"]');
+        return audio instanceof HTMLAudioElement && !audio.paused && audio.currentTime > 0.1;
+      },
+      null,
+      { timeout: 10000 }
+    );
+    const filmAudio = page.locator('[data-testid="film-bgm"]');
+    const filmAudioState = await filmAudio.evaluate((audio) => ({
+      paused: audio.paused,
+      volume: audio.volume,
+    }));
+    const audioStartedInHiddenTab =
+      (await page.evaluate(() => document.hidden)) &&
+      !filmAudioState.paused;
+    const filmAudioAmplified = filmAudioState.volume === 1;
+    await page.evaluate(() => {
+      delete document.hidden;
+    });
+    if (!audioStartedInHiddenTab || !filmAudioAmplified) {
+      throw new Error(
+        `Film audio failed in a hidden tab or without amplification: hiddenStart=${audioStartedInHiddenTab}, volume=${filmAudioState.volume}.`
+      );
+    }
+    await page.click('button[aria-label="Soundtrack controls"]');
+    const audioCredit = await page.locator('.film-audio-hint').innerText();
+    if (!audioCredit.includes('Scott Buckley') || !audioCredit.includes('Listen on YouTube')) {
+      throw new Error('Film soundtrack attribution or YouTube link is missing.');
+    }
+    await page.click('.film-sound-row button:has-text("Mute")');
+    const mutedDuringFilm = await filmAudio.evaluate((audio) => audio.muted);
+    await page.click('.film-sound-row button:has-text("Unmute")');
+    const unmutedDuringFilm = await filmAudio.evaluate((audio) => !audio.muted);
+    await page.keyboard.press('Escape');
+    if (!mutedDuringFilm || !unmutedDuringFilm) {
+      throw new Error(`Soundtrack mute controls failed: muted=${mutedDuringFilm}, unmuted=${unmutedDuringFilm}.`);
+    }
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_leaf_notice.png') });
 
     // Catch curved organic eyelid closure mid-sweep (~9.8s into 13.5s opening)
@@ -158,12 +200,40 @@ try {
     const autoAdvancedScene = await page.locator('[data-scene-id]').getAttribute('data-scene-id');
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_spotlight.png') });
 
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') === 'mem-02-expressions'
+    );
+    const fivePhotoCollageCount = await page.locator('.cinema-comp--collage .memory-frame').count();
+    await page.click('button[aria-label="Next film scene"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') === 'mem-03-little-things'
+    );
+    const sixPhotoCollageCount = await page.locator('.cinema-comp--collage .memory-frame').count();
+    if (fivePhotoCollageCount !== 5 || sixPhotoCollageCount !== 6) {
+      throw new Error(
+        `Film collage omitted photos: five-photo scene rendered ${fivePhotoCollageCount}, six-photo scene rendered ${sixPhotoCollageCount}.`
+      );
+    }
+
+    await page.click('button[aria-controls="film-chapter-menu"]');
+    await page.click('#film-chapter-menu button:has-text("01 · The Little Things About You")');
+    await page.waitForFunction(
+      () => document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') === 'mem-01-beginning'
+    );
+    await page.click('.film-pill--accent'); // Resume after the manual scene check
+
     // Test Pause & Resume on Act II clock
     await page.click('.film-pill--accent'); // Pause
     await page.waitForTimeout(150);
     const pausedLabel = await page.locator('.film-pill--accent').innerText();
+    const audioPausedWithFilm = await filmAudio.evaluate((audio) => audio.paused);
     await page.click('.film-pill--accent'); // Resume
     await page.waitForTimeout(150);
+    const audioResumedWithFilm = await filmAudio.evaluate((audio) => !audio.paused);
+    if (!audioPausedWithFilm || !audioResumedWithFilm) {
+      throw new Error(`Film pause/resume did not sync soundtrack: paused=${audioPausedWithFilm}, resumed=${audioResumedWithFilm}.`);
+    }
 
     // Test Lightbox inside Act II photo scene (opening Lightbox also pauses playback)
     await page.click('.memory-stage-frame .memory-frame__trigger');
@@ -189,25 +259,19 @@ try {
     await page.waitForTimeout(700);
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_collage.png') });
 
-    // Jump via chapter popover to 05 · Birthday Memories and test Make a wish
+    // Jump directly to 06 · A Wish For You
     await page.click('button[aria-controls="film-chapter-menu"]');
     await page.waitForTimeout(200);
-    await page.click('#film-chapter-menu button:has-text("Birthday Memories")');
+    await page.click('#film-chapter-menu button:has-text("A Wish For You")');
     await page.waitForTimeout(900);
     await page.click('.cinema-bday-wish button.btn-cinema-start');
     await page.waitForTimeout(350);
     const wishVisible = await page.locator('.cinema-wish-card').isVisible();
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_birthday.png') });
 
-    // Jump via chapter popover to 06 · Last College Birthday -> Twilight Still -> Fade 2 ("Some memories never really fade.")
-    await page.click('button[aria-controls="film-chapter-menu"]');
-    await page.waitForTimeout(200);
-    await page.click('#film-chapter-menu button:has-text("Last College Birthday")');
-    await page.waitForTimeout(750);
+    // Chapter 06 remains available before the fade to the sunset finale
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act2_twilight.png') });
 
-    await page.click('button[aria-label="Next film scene"]');
-    await page.waitForTimeout(450);
     await page.click('button[aria-label="Next film scene"]');
     await page.waitForTimeout(1600);
     const fade2Line = await page.locator('.blackout-heading').innerText();
@@ -223,9 +287,40 @@ try {
     const letterVisible = await page.locator('#ending-letter-drawer').isVisible();
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act3_letter_open.png') });
 
-    // Test Browse Archive transition, existing Chapter 02 heart pop & verify all 46 numbered photographs load in order
+    // Test archive transition, Chapter 02 heart pop & verify public photographs load in order
     await page.click('.ending-actions button:has-text("Full Scrapbook Index")');
     await page.waitForTimeout(900);
+    await page.click('.doc-topbar button:has-text("Play music")');
+    await page.waitForFunction(
+      () => {
+        const audio = [...document.querySelectorAll('audio')].find((item) =>
+          item.currentSrc.endsWith('/audio/romantic-cinematic.mp3')
+        );
+        return audio && !audio.paused && audio.currentTime > 0.1;
+      },
+      null,
+      { timeout: 10000 }
+    );
+    const archiveAudioAmplified = await page.locator('audio').evaluate((audio) => audio.volume === 1);
+    if (!archiveAudioAmplified) {
+      throw new Error('Archive soundtrack did not use the audible amplified output.');
+    }
+    const archiveMusicCredit = await page.locator('.music-attribution').allTextContents();
+    if (!archiveMusicCredit.some((text) => text.includes('Scott Buckley')) ||
+        !archiveMusicCredit.some((text) => text.includes('Listen on YouTube'))) {
+      throw new Error('Archive soundtrack attribution or YouTube link is missing.');
+    }
+    await page.click('.doc-topbar button:has-text("Sound on")');
+    const archiveAudioPaused = await page.locator('audio').evaluate((audio) => audio.paused);
+    if (!archiveAudioPaused) {
+      throw new Error('Archive soundtrack did not pause after toggling sound off.');
+    }
+    const stopBadgeCount = await page.locator('#chapter-03 .ch03-stop-badge').count();
+    const stopHeadings = await page.locator('#chapter-03 .ch03-stop-title').allTextContents();
+    if (stopBadgeCount > 0 || stopHeadings.some((text) => /\bstop\s+0[1-3]\b/i.test(text))) {
+      throw new Error('Chapter 03 still contains numbered stop headings.');
+    }
+
     const frameLocators = page.locator('.memory-frame__img');
     const frameCount = await frameLocators.count();
     for (let idx = 0; idx < frameCount; idx++) {
@@ -269,7 +364,7 @@ try {
       });
     });
 
-    const excludedPublicIds = new Set([25, 30, 40, 46]);
+    const excludedPublicIds = new Set([25, 30, 40, 45]);
     const expectedPaths = Array.from({ length: 45 }, (_, i) => i + 1)
       .filter((id) => !excludedPublicIds.has(id))
       .map((id) => `/memories/${id}.webp`);
@@ -300,7 +395,15 @@ try {
     report.interactions = {
       eyelidObserved,
       pausedLabel,
+      audioPausedWithFilm,
+      audioResumedWithFilm,
+      mutedDuringFilm,
+      unmutedDuringFilm,
+      audioStartedInHiddenTab,
+      filmAudioAmplified,
+      archiveAudioAmplified,
       autoAdvancedScene,
+      filmCollagePhotoCounts: [fivePhotoCollageCount, sixPhotoCollageCount],
       fade1Title,
       fade2Line,
       heartLabel,
@@ -312,6 +415,7 @@ try {
       archivePhotoCount: archivePhotos.length,
       archiveUniqueCount: new Set(actualPaths).size,
       archiveNumericOrderVerified: orderMatches,
+      stopHeadingsRemoved: stopBadgeCount === 0,
       brokenImageCount: brokenImages.length,
       uncontainedImageCount: uncontainedImages.length,
     };

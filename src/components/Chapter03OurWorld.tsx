@@ -91,12 +91,6 @@ export function Chapter03OurWorld({ onSelectMemory }: Chapter03OurWorldProps) {
               const photo = photos[idx];
               return (
                 <article key={stop.id} className="ch03-stop-card" data-reveal="settle">
-                  <div className="ch03-stop-badge">
-                    <span aria-hidden="true">✿</span>
-                    <span>{stop.label}</span>
-                    {stop.dateHint && <span>· {stop.dateHint}</span>}
-                  </div>
-                  <h3 className="ch03-stop-title">{stop.placeName}</h3>
                   <p className="chapter__subcopy">{stop.memoryPrompt}</p>
                   {photo && <MemoryFrame memory={photo} onSelect={onSelectMemory} />}
                 </article>

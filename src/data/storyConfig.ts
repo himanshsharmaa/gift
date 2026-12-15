@@ -8,7 +8,6 @@
 
 export interface CampusStop {
   id: string;
-  label: string;
   placeName: string;
   memoryPrompt: string;
   dateHint?: string;
@@ -147,6 +146,10 @@ export interface StoryConfig {
     enabled: boolean;
     src: string;
     title: string;
+    artist: string;
+    license: string;
+    sourceUrl: string;
+    youtubeUrl: string;
   };
 }
 
@@ -182,79 +185,76 @@ export const storyConfig: StoryConfig = {
   chapters: {
     ch01: {
       numeral: '01',
-      title: 'Once Upon a Time',
-      heading: 'Where the garden first took root.',
-      lead: 'Every beautiful story starts somewhere.',
+      title: 'The Little Things About You',
+      heading: 'The little details I notice.',
+      lead: 'I could look at a hundred pictures and still find something new to love about you.',
       subcopy:
-        'We did not know that these ordinary days would quietly become some of our favourite memories.',
-      marginAnnotation: 'Reel 01 · the earliest frames',
+        'Your smile, your eyes, your playful expressions and the way ordinary moments feel warmer with you.',
+      marginAnnotation: 'Reel 01 · you',
     },
     ch02: {
       numeral: '02',
-      title: 'The Little Things',
-      heading: 'The small moments that stayed.',
-      lead: 'Maybe it was never about the big moments. Maybe it was always about the little things.',
+      title: 'The Little Things I Keep',
+      heading: 'The moments that stayed.',
+      lead: 'It is the little things about you that I remember the most.',
       interactivePrompt: 'Open a little memory',
       marginAnnotation: 'Tap any blossom or tiny heart to unfold a memory',
     },
     ch03: {
       numeral: '03',
-      title: 'Our Little World',
-      heading: 'Familiar paths and shared corners.',
-      lead: 'Some places become special because of the people we experience them with.',
+      title: 'Under the Same Sky',
+      heading: 'Across mountains, sunsets and rain.',
+      lead: 'That trip was not perfect, but some of my favourite memories are still from those days.',
       subcopy:
-        'This little world gave us more memories than we could have imagined.',
+        'Under the same sky, we found night, mountain paths, rain, sunset and morning waiting for us.',
       stops: [
         {
           id: 'stop-1',
-          label: 'Stop 01',
-          placeName: '[Add Favourite Campus Spot]',
-          memoryPrompt: '[Add a short shared memory from this place in src/data/storyConfig.ts]',
-          dateHint: '[Optional date or semester]',
+          placeName: 'Near DNS',
+          memoryPrompt: 'Cheek kisses and one of their cutest selfies together.',
+          dateHint: undefined,
         },
         {
           id: 'stop-2',
-          label: 'Stop 02',
-          placeName: '[Add Second Favourite Spot]',
-          memoryPrompt: '[Add what happened here, an inside joke, or why this corner mattered]',
-          dateHint: '[Optional date or semester]',
+          placeName: 'Campus Bench',
+          memoryPrompt: 'A shared bench where they looked into each other eyes and held each other close.',
+          dateHint: undefined,
         },
         {
           id: 'stop-3',
-          label: 'Stop 03',
-          placeName: '[Add Evening Walk or Hangout Spot]',
-          memoryPrompt: '[Add a quiet memory from walking back or spending time here]',
-          dateHint: '[Optional date or semester]',
+          placeName: 'Campus Sidewalk',
+          memoryPrompt: 'Standing together in the middle of the sidewalk for a kiss.',
+          dateHint: undefined,
         },
       ],
     },
     ch04: {
       numeral: '04',
-      title: 'The Days We Want to Keep',
-      heading: 'Frames gathered in warm light.',
-      lead: 'Moments that deserve to live beyond a camera roll.',
+      title: 'Days That Became Ours',
+      heading: 'Shared days in warm light.',
+      lead: 'Somewhere along the way, being together became my favourite part of the day.',
       subcopy:
-        'A documentary montage of photographs kept exactly as they felt.',
+        'From little outings to campus sunsets, ordinary places became part of our story.',
     },
     ch05: {
       numeral: '05',
-      title: 'The Birthday Chapter',
-      heading: 'Today, the world gets a little brighter because it is your day.',
-      lead: 'To the girl who made so many ordinary days feel special.',
+      title: 'Our Little World',
+      heading: 'Close, familiar and ours.',
+      lead: 'I do not think I could ever get tired of being this close to you.',
       wishButtonLabel: 'Make a wish',
       wishRevealedTitle: 'A birthday wish for you, Ananya',
       wishRevealedBody:
-        '[Edit this personal birthday wish note in src/data/storyConfig.ts. Tell Ananya what you wish for her year ahead.]',
+        'May this year bring you peace, clarity, happiness and the confidence to choose what feels right for you. I hope we get to make many more beautiful memories together.',
     },
     ch06: {
       numeral: '06',
-      title: 'The Last Birthday in This Chapter',
-      heading: 'One last birthday in these familiar corridors.',
-      lead: 'Maybe this chapter of college is coming to a close, but the memories we made here are going nowhere.',
+      title: 'A Wish For You',
+      heading: 'A wish for every chapter ahead.',
+      lead: 'Today, I hope you feel loved in every little way you deserve.',
       subcopy:
-        'We may not get to celebrate every birthday in these same places, but we will always have the moments that made them special.',
-      handwrittenNote: 'Not an ending. Only turning a page.',
-      milestoneLabel: 'THE FINAL COLLEGE BIRTHDAY',
+        'I am happy for the memories we have made and excited for all the ones still waiting for us.',
+      handwrittenNote: 'More laughter. More closeness. More little memories.',
+      milestoneLabel: 'HAPPY BIRTHDAY',
     },
     ch07: {
       numeral: '07',
@@ -264,9 +264,9 @@ export const storyConfig: StoryConfig = {
       closeButtonLabel: 'Fold letter',
       salutation: 'Dear Ananya,',
       paragraphs: [
-        '[Write your personal birthday message here inside src/data/storyConfig.ts.]',
-        '[Share what these college years and her presence in your life have meant to you, in your own honest words.]',
-        '[Add a warm thought for everything waiting ahead after this college chapter.]',
+        'You mean more to me than I can fit into a photograph or a letter. I notice the little things about you — your smile, your eyes, your playful expressions and the way your face lights up.',
+        'I am grateful for our friendship, our closeness and every memory we have shared. The earrings, the Kinder Joy, the quiet moments and the laughter all feel precious because they are with you.',
+        'For this birthday, I wish you happiness, clarity and gentleness for yourself. I hope we get to make many more memories together, baby cat.',
       ],
       closing: 'Happy Birthday.',
       signature: 'With love, Himansh',
@@ -286,25 +286,25 @@ export const storyConfig: StoryConfig = {
     {
       id: 'lm-1',
       petalLabel: 'First blossom',
-      title: '[Little Memory 01]',
-      date: '[Date if known]',
-      note: '[Add an inside joke, late tea run, or tiny moment you both smile about]',
+      title: 'A Childhood Smile',
+      date: undefined,
+      note: 'A small nostalgic frame that feels as warm as the person behind it.',
       memoryId: 'memory-06',
     },
     {
       id: 'lm-2',
       petalLabel: 'Second blossom',
-      title: '[Little Memory 02]',
-      date: '[Date if known]',
-      note: '[Add a conversation or candid moment worth keeping]',
+      title: 'A Beautiful Selfie',
+      date: undefined,
+      note: 'One of those ordinary photographs that never feels ordinary to keep.',
       memoryId: 'memory-07',
     },
     {
       id: 'lm-3',
       petalLabel: 'Third blossom',
-      title: '[Little Memory 03]',
-      date: '[Date if known]',
-      note: '[Add a shared tradition or funny photograph story]',
+      title: 'A Playful Portrait',
+      date: undefined,
+      note: 'A little expression that still brings a smile.',
       memoryId: 'memory-08',
     },
   ],
@@ -331,6 +331,10 @@ export const storyConfig: StoryConfig = {
   audio: {
     enabled: true,
     src: '/audio/romantic-cinematic.mp3',
-    title: 'Romantic Score',
+    title: 'And Then We Rest',
+    artist: 'Scott Buckley',
+    license: 'CC BY 4.0',
+    sourceUrl: 'https://www.scottbuckley.com.au/library/and-then-we-rest/',
+    youtubeUrl: 'https://www.youtube.com/watch?v=kYHrRv6cZMQ',
   },
 };
