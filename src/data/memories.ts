@@ -42,7 +42,7 @@ export interface Memory {
   order: number;
 }
 
-export const memories: Memory[] = [
+const memoryManifest: Memory[] = [
   {
     id: 'memory-01',
     image: '/memories/1.webp',
@@ -659,6 +659,11 @@ export const memories: Memory[] = [
     order: 44,
   },
 ];
+
+export const memories: Memory[] = memoryManifest.map((memory) => ({
+  ...memory,
+  image: `${import.meta.env.BASE_URL}${memory.image.replace(/^\//, '')}`,
+}));
 
 export function getChapterMemories(chapter: ChapterKey): Memory[] {
   return memories

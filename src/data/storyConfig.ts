@@ -330,7 +330,7 @@ export const storyConfig: StoryConfig = {
   },
   audio: {
     enabled: true,
-    src: '/audio/romantic-cinematic.mp3',
+    src: `${import.meta.env.BASE_URL}audio/romantic-cinematic.mp3`,
     title: 'And Then We Rest',
     artist: 'Scott Buckley',
     license: 'CC BY 4.0',

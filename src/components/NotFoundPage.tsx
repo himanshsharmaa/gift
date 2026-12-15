@@ -12,7 +12,7 @@ export function NotFoundPage() {
             The photograph or chapter you were looking for lives back inside the main garden.
           </p>
           <div className="cover-fold__actions">
-            <a href="/" className="btn-story">
+            <a href={import.meta.env.BASE_URL} className="btn-story">
               <span>Return to our garden</span>
               <span className="btn-story__arrow" aria-hidden="true">
                 →
