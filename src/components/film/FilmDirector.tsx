@@ -50,17 +50,21 @@ export function FilmDirector({
   const [isPaused, setIsPaused] = useState(false);
   const [pace, setPace] = useState<FilmPace>('normal');
 
-  // Soundtrack audio state — zero auto-play prior to interaction, silent-safe fallback
+  // Try autoplay; browsers that block it get a clear one-tap fallback.
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [soundMuted, setSoundMuted] = useState(false);
   const [soundVolume, setSoundVolume] = useState(0.8);
   const [audioFailed, setAudioFailed] = useState(false);
+  const [soundNeedsGesture, setSoundNeedsGesture] = useState(false);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
   const progressFillRef = useRef<HTMLDivElement | null>(null);
   const clockRef = useRef<FilmClock | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioGraphRef = useRef<SoundtrackAudioGraph | null>(null);
+  const autoplayAttemptedRef = useRef(false);
+  const autoplayPendingRef = useRef(false);
+  const soundInteractionRef = useRef(false);
   const lastWheelNavRef = useRef(0);
   const wheelAccumulatorRef = useRef(0);
   const wheelResetTimerRef = useRef<number | null>(null);
@@ -157,6 +161,9 @@ export function FilmDirector({
   }, []);
 
   const startSoundtrack = useCallback(() => {
+    soundInteractionRef.current = true;
+    setSoundNeedsGesture(false);
+
     const audio = audioRef.current;
     if (!audio) {
       console.error('The soundtrack audio element is unavailable.');
@@ -177,6 +184,11 @@ export function FilmDirector({
     setSoundtrackAudioLevel(audio, graph, soundVolume, soundMuted);
     if (graph) {
       void graph.context.resume().catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === 'NotAllowedError') {
+          setSoundEnabled(false);
+          setSoundNeedsGesture(true);
+          return;
+        }
         console.error('Could not resume the soundtrack audio context.', error);
         setAudioFailed(true);
         setSoundEnabled(false);
@@ -185,6 +197,11 @@ export function FilmDirector({
 
     void playSoundtrackAudio(audio).catch((error: unknown) => {
       if (error instanceof DOMException && error.name === 'AbortError') return;
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        setSoundEnabled(false);
+        setSoundNeedsGesture(true);
+        return;
+      }
       console.error('Could not start the soundtrack.', error);
       setAudioFailed(true);
       setSoundEnabled(false);
@@ -193,10 +210,40 @@ export function FilmDirector({
 
   useEffect(() => {
     const audio = audioRef.current;
+    if (!audio || autoplayAttemptedRef.current) return;
+
+    autoplayAttemptedRef.current = true;
+    autoplayPendingRef.current = true;
+    setSoundtrackAudioLevel(audio, null, soundVolume, soundMuted);
+
+    void playSoundtrackAudio(audio).then(
+      () => {
+        autoplayPendingRef.current = false;
+        if (soundInteractionRef.current || audio.paused) return;
+        setSoundEnabled(true);
+        setSoundNeedsGesture(false);
+      },
+      (error: unknown) => {
+        autoplayPendingRef.current = false;
+        if (soundInteractionRef.current) return;
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+        if (error instanceof DOMException && error.name === 'NotAllowedError') {
+          setSoundNeedsGesture(true);
+          return;
+        }
+        console.error('Could not autoplay the soundtrack.', error);
+        setAudioFailed(true);
+      }
+    );
+  }, [soundMuted, soundVolume]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
     if (!audio) return;
 
     setSoundtrackAudioLevel(audio, audioGraphRef.current, soundVolume, soundMuted);
 
+    if (autoplayPendingRef.current) return;
     if (!soundEnabled || isPaused || audioFailed) {
       audio.pause();
     }
@@ -255,6 +302,8 @@ export function FilmDirector({
   }, []);
 
   const handleToggleSound = useCallback(() => {
+    soundInteractionRef.current = true;
+    setSoundNeedsGesture(false);
     const nextEnabled = !soundEnabled;
     setSoundEnabled(nextEnabled);
     if (nextEnabled && !isPaused) startSoundtrack();
@@ -262,6 +311,7 @@ export function FilmDirector({
   }, [soundEnabled, isPaused, startSoundtrack]);
 
   const handleToggleMute = useCallback(() => {
+    soundInteractionRef.current = true;
     const nextMuted = !soundMuted;
     setSoundMuted(nextMuted);
     if (audioRef.current) {
@@ -468,6 +518,7 @@ export function FilmDirector({
         soundMuted={soundMuted}
         soundVolume={soundVolume}
         soundAvailable={soundAvailable}
+        soundNeedsGesture={soundNeedsGesture}
         onTogglePause={handleTogglePause}
         onPrev={() => stepSceneManual(-1)}
         onNext={() => stepSceneManual(1)}

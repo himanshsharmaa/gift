@@ -116,6 +116,32 @@ export function App() {
     });
   }, [experienceMode]);
 
+  useEffect(() => {
+    if (experienceMode !== 'archive' || !hasArchiveAudio) return;
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    setSoundtrackAudioLevel(audio, null, 0.8, false);
+    void playSoundtrackAudio(audio)
+      .then(() => {
+        if (!audio.paused) setAudioPlaying(true);
+      })
+      .catch((error: unknown) => {
+        if (
+          error instanceof DOMException &&
+          (error.name === 'AbortError' || error.name === 'NotAllowedError')
+        ) {
+          return;
+        }
+        console.error('Could not autoplay the archive soundtrack.', error);
+      });
+
+    return () => {
+      audio.pause();
+      setAudioPlaying(false);
+    };
+  }, [experienceMode, hasArchiveAudio]);
+
   // Archive mode GSAP + ScrollTrigger + Lenis lifecycle (only runs when Archive view is active)
   useEffect(() => {
     if (experienceMode !== 'archive') return;
@@ -369,6 +395,10 @@ export function App() {
       playSoundtrackAudio(el)
         .then(() => setAudioPlaying(true))
         .catch((error: unknown) => {
+          if (error instanceof DOMException && error.name === 'NotAllowedError') {
+            setAudioPlaying(false);
+            return;
+          }
           console.error('Could not start the archive soundtrack.', error);
           setAudioPlaying(false);
         });

@@ -22,6 +22,7 @@ export interface FilmControlsProps {
   soundMuted: boolean;
   soundVolume: number;
   soundAvailable: boolean;
+  soundNeedsGesture: boolean;
   onTogglePause: () => void;
   onPrev: () => void;
   onNext: () => void;
@@ -47,6 +48,7 @@ export function FilmControls({
   soundMuted,
   soundVolume,
   soundAvailable,
+  soundNeedsGesture,
   onTogglePause,
   onPrev,
   onNext,
@@ -177,10 +179,14 @@ export function FilmControls({
             >
               <span aria-hidden="true">{soundEnabled && !soundMuted ? '♪' : '♪̸'}</span>
               <span className="film-label-full">
-                {!soundEnabled ? 'Sound Off' : soundMuted ? 'Muted' : 'Sound On'}
+                {!soundEnabled
+                  ? soundNeedsGesture ? 'Tap for music' : 'Sound Off'
+                  : soundMuted ? 'Muted' : 'Sound On'}
               </span>
               <span className="film-label-short">
-                {!soundEnabled ? 'Off' : soundMuted ? 'Muted' : 'On'}
+                {!soundEnabled
+                  ? soundNeedsGesture ? 'Tap' : 'Off'
+                  : soundMuted ? 'Muted' : 'On'}
               </span>
             </button>
 
@@ -225,6 +231,8 @@ export function FilmControls({
                 )}
 
                 <p className="film-audio-hint">
+                  {soundNeedsGesture && !soundEnabled &&
+                    'Your browser blocked autoplay. Select Enable Sound to start the music. '}
                   {soundAvailable
                     ? (
                       <>

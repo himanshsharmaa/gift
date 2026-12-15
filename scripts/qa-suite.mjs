@@ -132,10 +132,25 @@ try {
     }));
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_idle.png') });
 
-    // Enabling sound from the opening screen starts music before the film begins
-    await page.click('button[aria-label="Soundtrack controls"]');
-    await page.waitForTimeout(200);
-    await page.click('.film-sound-row button');
+    // Autoplay where permitted, otherwise expose a one-tap sound fallback
+    await page.waitForFunction(
+      () => {
+        const audio = document.querySelector('[data-testid="film-bgm"]');
+        const controls = document.querySelector('button[aria-label="Soundtrack controls"]');
+        return (audio instanceof HTMLAudioElement && !audio.paused && audio.currentTime > 2.1) ||
+          controls?.textContent?.includes('Tap for music');
+      },
+      null,
+      { timeout: 10000 }
+    );
+    const filmAutoplaySucceeded = await page.locator('[data-testid="film-bgm"]').evaluate(
+      (audio) => !audio.paused && audio.currentTime > 2.1
+    );
+    if (!filmAutoplaySucceeded) {
+      await page.click('button[aria-label="Soundtrack controls"]');
+      await page.waitForTimeout(200);
+      await page.click('.film-sound-row button:has-text("Enable Sound")');
+    }
     await page.waitForFunction(
       () => {
         const audio = document.querySelector('[data-testid="film-bgm"]');
@@ -174,13 +189,15 @@ try {
     const audioStartedInHiddenTab =
       (await page.evaluate(() => document.hidden)) &&
       !filmAudioState.paused;
-    const filmAudioAmplified = filmAudioState.volume === 1;
+    const filmAudioAudible = filmAutoplaySucceeded
+      ? filmAudioState.volume > 0
+      : filmAudioState.volume === 1;
     await page.evaluate(() => {
       delete document.hidden;
     });
-    if (!audioStartedInHiddenTab || !filmAudioAmplified) {
+    if (!audioStartedInHiddenTab || !filmAudioAudible) {
       throw new Error(
-        `Film audio failed in a hidden tab or without amplification: hiddenStart=${audioStartedInHiddenTab}, volume=${filmAudioState.volume}.`
+        `Film audio failed in a hidden tab or at an audible level: hiddenStart=${audioStartedInHiddenTab}, volume=${filmAudioState.volume}.`
       );
     }
     await page.click('button[aria-label="Soundtrack controls"]');
@@ -326,7 +343,23 @@ try {
     if (!polaroidsFitTheirPhotos) {
       throw new Error('Polaroid frames are wider than their photos.');
     }
-    await page.click('.doc-topbar button:has-text("Play music")');
+    await page.waitForFunction(
+      () => {
+        const audio = [...document.querySelectorAll('audio')].find((item) =>
+          item.currentSrc.endsWith('/audio/romantic-cinematic.mp3')
+        );
+        const controls = document.querySelector('.doc-topbar button');
+        return (audio && !audio.paused) || controls?.textContent?.includes('Play music');
+      },
+      null,
+      { timeout: 10000 }
+    );
+    const archiveAudioAutoplaySucceeded = await page.locator('audio').evaluate(
+      (audio) => !audio.paused
+    );
+    if (!archiveAudioAutoplaySucceeded) {
+      await page.click('.doc-topbar button:has-text("Play music")');
+    }
     await page.waitForFunction(
       () => {
         const audio = [...document.querySelectorAll('audio')].find((item) =>
@@ -337,9 +370,11 @@ try {
       null,
       { timeout: 10000 }
     );
-    const archiveAudioAmplified = await page.locator('audio').evaluate((audio) => audio.volume === 1);
-    if (!archiveAudioAmplified) {
-      throw new Error('Archive soundtrack did not use the audible amplified output.');
+    const archiveAudioAudible = await page.locator('audio').evaluate(
+      (audio) => !audio.muted && audio.volume > 0
+    );
+    if (!archiveAudioAudible) {
+      throw new Error('Archive soundtrack did not use an audible output level.');
     }
     const archiveMusicCredit = await page.locator('.music-attribution').allTextContents();
     if (!archiveMusicCredit.some((text) => text.includes('Scott Buckley')) ||
@@ -436,8 +471,10 @@ try {
       mutedDuringFilm,
       unmutedDuringFilm,
       audioStartedInHiddenTab,
-      filmAudioAmplified,
-      archiveAudioAmplified,
+      filmAudioAudible,
+      archiveAudioAudible,
+      filmAutoplaySucceeded,
+      archiveAudioAutoplaySucceeded,
       autoAdvancedScene,
       filmCollagePhotoCounts: [fivePhotoCollageCount, sixPhotoCollageCount],
       fade1Title,
