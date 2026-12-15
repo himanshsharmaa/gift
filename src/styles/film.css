@@ -484,7 +484,7 @@
 
 /* Polaroids inside darkroom keep warm paper rim hugging photo's true proportions */
 .film-act--memories .memory-frame--polaroid {
-  width: fit-content;
+  width: min(100%, calc(var(--frame-max-h, 64svh) * var(--frame-ar, 1.25) + 3rem));
   max-width: 100%;
   margin-inline: auto;
   background: #FFFDF9;

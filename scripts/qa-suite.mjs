@@ -132,11 +132,24 @@ try {
     }));
     await page.screenshot({ path: path.join(QA_DIR, 'shots/1440_act1_idle.png') });
 
-    // Verify optional soundtrack toggle works silently without console errors
+    // Enabling sound from the opening screen starts music before the film begins
     await page.click('button[aria-label="Soundtrack controls"]');
     await page.waitForTimeout(200);
     await page.click('.film-sound-row button');
-    await page.waitForTimeout(200);
+    await page.waitForFunction(
+      () => {
+        const audio = document.querySelector('[data-testid="film-bgm"]');
+        return audio instanceof HTMLAudioElement && !audio.paused && audio.currentTime > 0.1;
+      },
+      null,
+      { timeout: 10000 }
+    );
+    const soundStartedBeforeFilm = await page.locator('[data-testid="film-bgm"]').evaluate(
+      (audio) => !audio.paused && audio.currentTime > 0.1
+    );
+    if (!soundStartedBeforeFilm) {
+      throw new Error('Enabling soundtrack from the opening screen did not start music.');
+    }
     await page.keyboard.press('Escape');
 
     // Start Act I opening sequence and let it run continuously through leaf, silhouette, eyelid closure, fade 1, tunnel & mem-01
@@ -205,6 +218,18 @@ try {
       () => document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') === 'mem-02-expressions'
     );
     const fivePhotoCollageCount = await page.locator('.cinema-comp--collage .memory-frame').count();
+    const filmPolaroidsFitTheirPhotos = await page
+      .locator('.cinema-comp--collage .memory-frame--polaroid')
+      .evaluateAll((frames) =>
+        frames.every((frame) => {
+          const aperture = frame.querySelector('.memory-frame__aperture');
+          return aperture &&
+            frame.getBoundingClientRect().width <= aperture.getBoundingClientRect().width + 64;
+        })
+      );
+    if (!filmPolaroidsFitTheirPhotos) {
+      throw new Error('Film collage polaroid frames are wider than their photos.');
+    }
     await page.click('button[aria-label="Next film scene"]');
     await page.waitForFunction(
       () => document.querySelector('[data-scene-id]')?.getAttribute('data-scene-id') === 'mem-03-little-things'
@@ -290,6 +315,17 @@ try {
     // Test archive transition, Chapter 02 heart pop & verify public photographs load in order
     await page.click('.ending-actions button:has-text("Full Scrapbook Index")');
     await page.waitForTimeout(900);
+    const polaroidsFitTheirPhotos = await page.locator('.memory-frame--polaroid').evaluateAll((frames) =>
+      frames.every((frame) => {
+        const trigger = frame.querySelector('.memory-frame__trigger');
+        const aperture = frame.querySelector('.memory-frame__aperture');
+        return trigger && aperture &&
+          trigger.getBoundingClientRect().width <= aperture.getBoundingClientRect().width + 48;
+      })
+    );
+    if (!polaroidsFitTheirPhotos) {
+      throw new Error('Polaroid frames are wider than their photos.');
+    }
     await page.click('.doc-topbar button:has-text("Play music")');
     await page.waitForFunction(
       () => {

@@ -196,7 +196,7 @@ export function FilmDirector({
 
     setSoundtrackAudioLevel(audio, audioGraphRef.current, soundVolume, soundMuted);
 
-    if (!soundEnabled || !hasStarted || isPaused || audioFailed) {
+    if (!soundEnabled || isPaused || audioFailed) {
       audio.pause();
     }
   }, [soundEnabled, soundMuted, soundVolume, audioFailed, hasStarted, isPaused]);
@@ -256,9 +256,9 @@ export function FilmDirector({
   const handleToggleSound = useCallback(() => {
     const nextEnabled = !soundEnabled;
     setSoundEnabled(nextEnabled);
-    if (nextEnabled && hasStarted && !isPaused) startSoundtrack();
+    if (nextEnabled && !isPaused) startSoundtrack();
     else if (!nextEnabled) audioRef.current?.pause();
-  }, [soundEnabled, hasStarted, isPaused, startSoundtrack]);
+  }, [soundEnabled, isPaused, startSoundtrack]);
 
   const handleToggleMute = useCallback(() => {
     const nextMuted = !soundMuted;
